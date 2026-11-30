@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= content_for?(:title) ? yield(:title) : "活动页 H5 配置" %></title>
+    <%= csrf_meta_tags %>
+    <%= stylesheet_link_tag 'h5_editor', media: 'all' %>
+  </head>
+
+  <body>
+    <%= yield %>
+    <%# 配置台脚本依赖页面里的 #h5-editor-data 数据岛，必须放在 yield 之后 %>
+    <%= javascript_include_tag 'h5_editor' %>
+  </body>
+</html>

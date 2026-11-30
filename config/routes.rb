@@ -149,4 +149,11 @@ Rails.application.routes.draw do
       post :enable
     end
   end
+
+  resources :activities do
+    member do
+      get :h5_edit
+      patch :h5_update
+    end
+  end
 end

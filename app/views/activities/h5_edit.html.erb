@@ -1,0 +1,313 @@
+<% content_for :title, "活动 H5 配置 ##{@activity.id}" %>
+<%
+  fmt_price = lambda do |value|
+    next "" if value.nil?
+    value % 1 == 0 ? value.to_i.to_s : value.round(2).to_s
+  end
+
+  editor_data = {
+    config: @activity.h5_contents,
+    packages: @packages.map do |pkg|
+      {
+        packageId: pkg.id,
+        packageName: "#{pkg.name}（¥#{fmt_price.call(pkg.price)}，原价 ¥#{fmt_price.call(pkg.origin_price)}）",
+        tabLabel: pkg.name,
+        title: pkg.name,
+        price: pkg.price,
+        originalPrice: pkg.origin_price,
+        priceTag: pkg.discount_tag,
+        effectiveDays: pkg.effective_days
+      }
+    end,
+    activity: {
+      id: @activity.id,
+      name: @activity.content,
+      startTime: @activity.start_date&.strftime("%Y-%m-%dT00:00"),
+      endTime: @activity.deatline_date&.strftime("%Y-%m-%dT23:59")
+    },
+    saveUrl: h5_update_activity_path(@activity),
+    uploadUrl: upload_open_img_files_path
+  }
+%>
+<script type="application/json" id="h5-editor-data"><%= raw json_escape(editor_data.to_json) %></script>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <%= link_to "← 活动管理", activities_path, class: "topbar-back" %>
+    <span>活动页 H5 配置台</span>
+    <span class="badge-tag">活动 #<%= @activity.id %> ｜ Phone 竖版 + Pad 横版</span>
+  </div>
+  <div class="topbar-actions">
+    <span class="saved-at" id="saved-at"><%= @activity.h5_contents.present? ? "已有保存的配置" : "尚未保存过配置" %></span>
+    <button type="button" class="btn" id="btn-restore">还原已保存</button>
+    <button type="button" class="btn" id="btn-show-json">查看 JSON</button>
+    <button type="button" class="btn btn-primary" id="btn-save">保存配置</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- 左侧：Tabbar 分页式 CMS 配置 -->
+  <aside class="cms-panel">
+    <div class="cms-master-bar">
+      <div>
+        <div style="font-size:13px; font-weight:600;">活动总开关</div>
+        <div style="font-size:11px; color:#6b7280;">关闭后 App 端隐藏入口且不展示活动页</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="cfg-activity-enabled">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div id="disabled-placeholder" class="disabled-notice" style="display:none;">
+      活动开关已关闭，打开上方「活动总开关」后即可展开配置项。
+    </div>
+
+    <div id="active-cms-wrap" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+      <div class="cms-tabbar">
+        <div class="cms-tab-btn active" data-tab="basic">基础与入口</div>
+        <div class="cms-tab-btn" data-tab="assets">页面与切图</div>
+        <div class="cms-tab-btn" data-tab="cards">套餐卡片</div>
+        <div class="cms-tab-btn" data-tab="danmaku">弹幕管理</div>
+      </div>
+
+      <div class="cms-tab-content">
+        <!-- Tab 1: 基础与入口 -->
+        <div class="tab-pane active" id="pane-basic">
+          <div class="cms-card">
+            <div class="cms-card-header"><span class="cms-card-title">活动名称与时间（必填）</span></div>
+            <div class="cms-field">
+              <label class="required">活动名称</label>
+              <input type="text" id="cfg-activity-name">
+            </div>
+            <div class="cms-row">
+              <div class="cms-field">
+                <label class="required">开始时间</label>
+                <input type="datetime-local" id="cfg-start-time">
+              </div>
+              <div class="cms-field">
+                <label class="required">结束时间</label>
+                <input type="datetime-local" id="cfg-end-time">
+              </div>
+            </div>
+            <div class="cms-hint">默认取自活动的开始/截止日期，可在此单独调整 H5 页的展示时间</div>
+          </div>
+
+          <div class="cms-card">
+            <div class="cms-card-header"><span class="cms-card-title">App 首页 3 大共用入口</span></div>
+            <!-- 入口一：Banner 大图预览 + 严格 2:1 上传 -->
+            <div class="cms-field">
+              <label class="required">入口一：首页 Banner 图（必须 2:1 比例，≤ 2MB）</label>
+              <div class="banner-preview-box">
+                <img id="preview-home-banner" alt="首页 Banner 预览">
+                <div class="img-empty" id="home-banner-empty">未上传<br>要求 2:1 比例（建议 800×400px）</div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div id="home-banner-dim" class="cms-hint" style="margin-top:0;">未上传</div>
+                <label class="btn btn-sm" style="flex-shrink:0;">
+                  上传 Banner
+                  <input type="file" accept="image/*" hidden data-entry-upload="homeBanner">
+                </label>
+              </div>
+            </div>
+
+            <!-- 入口二：首页悬浮小图 -->
+            <div class="cms-field" style="margin-top:14px; padding-top:12px; border-top:1px solid #f3f4f6;">
+              <label>入口二：首页悬浮按钮小图（必须 160×160px，≤ 2MB）</label>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img id="preview-float-icon" class="img-thumb" style="width:48px; height:48px;" alt="">
+                <div class="img-empty" id="float-icon-empty" style="width:48px; height:48px; flex-shrink:0;">未上传</div>
+                <div style="flex:1;">
+                  <label class="btn btn-sm" style="display:inline-block;">
+                    上传悬浮小图
+                    <input type="file" accept="image/*" hidden data-entry-upload="floatingIcon">
+                  </label>
+                  <div id="float-icon-dim" class="cms-hint">要求 160×160px 透明 PNG，≤ 2MB</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 入口三：底部文字入口 -->
+            <div class="cms-field" style="margin-top:14px; padding-top:12px; border-top:1px solid #f3f4f6;">
+              <label>入口三：底部文字入口文案</label>
+              <input type="text" id="cfg-bottom-text">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 页面与切图 -->
+        <div class="tab-pane" id="pane-assets">
+          <div class="cms-card">
+            <div class="cms-card-header">
+              <span class="cms-card-title">Pad 横版独立适配开关</span>
+              <label class="switch">
+                <input type="checkbox" id="cfg-pad-enabled">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div id="pad-fallback-tip" class="pad-fallback-tip">
+              当前未开启 Pad 独立横版：Pad 端将自动复用 Phone 竖版页面与切图。
+            </div>
+            <div class="device-tabs">
+              <div class="device-tab active" id="tab-phone" data-device="phone">📱 Phone 竖版</div>
+              <div class="device-tab" id="tab-pad" data-device="pad">📟 Pad 横版</div>
+            </div>
+
+            <div class="cms-row" style="margin-bottom:14px;">
+              <div class="cms-field">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                  <label style="margin:0;">首屏氛围主色</label>
+                  <label class="switch" style="transform:scale(0.82); transform-origin:right center;">
+                    <input type="checkbox" id="cfg-hero-color-enabled">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <input type="color" id="cfg-hero-color" style="width:100%; height:34px; border:1px solid #d1d5db; border-radius:6px; cursor:pointer;">
+              </div>
+              <div class="cms-field">
+                <label style="margin-bottom:6px;">页面底层背景色</label>
+                <input type="color" id="cfg-bg-color" style="width:100%; height:34px; border:1px solid #d1d5db; border-radius:6px; cursor:pointer;">
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label id="label-top-banners">顶部主视觉头图（必须宽 750px，≤ 2MB）</label>
+              <div class="img-list" id="list-top-banners"></div>
+              <label class="btn btn-sm" style="display:inline-block;">
+                + 上传头图
+                <input type="file" accept="image/*" hidden data-slice-upload="topBanners">
+              </label>
+            </div>
+
+            <div class="cms-field" style="margin-top:14px;">
+              <label id="label-detail-images">底部福利/规则详情图（必须宽 750px，≤ 2MB）</label>
+              <div class="img-list" id="list-detail-images"></div>
+              <label class="btn btn-sm" style="display:inline-block;">
+                + 上传详情图
+                <input type="file" accept="image/*" hidden data-slice-upload="detailImages">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 套餐卡片 -->
+        <div class="tab-pane" id="pane-cards">
+          <div class="cms-card">
+            <div class="cms-card-header"><span class="cms-card-title">顶部 3 项核心数据文案</span></div>
+            <div class="cms-row-3" id="cms-stats-inputs"></div>
+          </div>
+
+          <% ["left", "right"].each do |side| %>
+            <div class="cms-card">
+              <div class="cms-card-header"><span class="cms-card-title"><%= side == "left" ? "左" : "右" %>侧卡片配置</span></div>
+              <div class="cms-field">
+                <label>绑定后台价格套餐</label>
+                <select id="cfg-<%= side %>-pkg"></select>
+                <div id="cfg-<%= side %>-pkg-info" class="cms-hint"></div>
+              </div>
+              <div class="cms-row" style="margin-bottom:10px;">
+                <div class="cms-field" style="margin-bottom:0;">
+                  <label>额外赠送天数（0 为不赠送）</label>
+                  <input type="number" id="cfg-<%= side %>-bonus" min="0" step="1" placeholder="0" data-card-side-input="<%= side %>" data-card-bonus="bonusDays">
+                </div>
+                <div class="cms-field" style="margin-bottom:0;">
+                  <label>赠送展示别名（选填）</label>
+                  <input type="text" id="cfg-<%= side %>-bonus-alias" placeholder="<%= side == "left" ? "如：一年（不填显示天数）" : "如：1个月（不填显示天数）" %>" data-card-side-input="<%= side %>" data-card-field="bonusAlias">
+                </div>
+              </div>
+              <div class="cms-row">
+                <div class="cms-field"><label>侧边竖排标签</label><input type="text" id="cfg-<%= side %>-tab" data-card-side-input="<%= side %>" data-card-field="tabLabel"></div>
+                <div class="cms-field"><label>顶部推荐角标</label><input type="text" id="cfg-<%= side %>-badge" data-card-side-input="<%= side %>" data-card-field="badge"></div>
+              </div>
+              <div class="cms-row">
+                <div class="cms-field"><label>卡片主标题</label><input type="text" id="cfg-<%= side %>-title" data-card-side-input="<%= side %>" data-card-field="title"></div>
+                <div class="cms-field"><label>价格标签（按钮左侧）</label><input type="text" id="cfg-<%= side %>-pricetag" data-card-side-input="<%= side %>" data-card-field="priceTag"></div>
+              </div>
+              <div class="cms-row">
+                <div class="cms-field"><label>售价（元）</label><input type="text" id="cfg-<%= side %>-price" data-card-side-input="<%= side %>" data-card-field="price"></div>
+                <div class="cms-field"><label>原价（元）</label><input type="text" id="cfg-<%= side %>-origin-price" data-card-side-input="<%= side %>" data-card-field="originalPrice"></div>
+              </div>
+              <div class="cms-row">
+                <div class="cms-field"><label>购买按钮文案</label><input type="text" id="cfg-<%= side %>-btn" data-card-side-input="<%= side %>" data-card-field="btnText"></div>
+                <div class="cms-field"><label>底部权益提示</label><input type="text" id="cfg-<%= side %>-tip" data-card-side-input="<%= side %>" data-card-field="promoTip"></div>
+              </div>
+              <div class="hl-group-box">
+                <div class="hl-group-title">权益对比文案（3 组）</div>
+                <div id="cms-<%= side %>-highlights"></div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+
+        <!-- Tab 4: 弹幕管理 -->
+        <div class="tab-pane" id="pane-danmaku">
+          <div class="cms-card">
+            <div class="cms-card-header">
+              <span class="cms-card-title">顶部弹幕设置</span>
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span>随机展示</span>
+                <label class="switch">
+                  <input type="checkbox" id="cfg-danmaku-random">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="cms-field">
+              <label>导入弹幕文案（.txt 文件，每行一条）</label>
+              <input type="file" accept=".txt,text/plain" id="danmaku-txt" style="font-size:12px;">
+              <div class="cms-hint" id="danmaku-count-hint">当前共 0 条弹幕，匀速单轨队列渲染</div>
+              <div class="danmaku-list" id="cms-danmaku-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右侧：实时设备预览 -->
+  <main class="preview-stage">
+    <div class="preview-status-bar">
+      <span id="preview-mode-label">当前预览：📱 Phone 竖版（375px）</span>
+      <span>下滑预览底部悬浮购买栏</span>
+    </div>
+
+    <div class="device-frame mode-phone" id="device-frame">
+      <div class="device-screen">
+        <div class="h5-top-overlay">
+          <div class="h5-nav-bar">
+            <div class="h5-circle-btn">‹</div>
+          </div>
+          <div class="danmaku-track" id="danmaku-track"></div>
+        </div>
+
+        <div class="preview-scroll" id="preview-scroll">
+          <div id="preview-content"></div>
+        </div>
+
+        <div class="sticky-bar" id="sticky-bar">
+          <div class="sticky-tabs" id="sticky-tabs"></div>
+          <button class="sticky-buy-btn" id="sticky-buy-btn" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- JSON 弹窗 -->
+<div class="modal-mask" id="json-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>活动配置 JSON（h5_contents 字段内容）</span>
+      <button type="button" class="btn btn-sm" id="btn-close-json">关闭</button>
+    </div>
+    <div class="modal-body">
+      <pre class="json-pre" id="json-output"></pre>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="btn-download-json">下载 .json 文件</button>
+      <button type="button" class="btn btn-primary" id="btn-copy-json">一键复制 JSON</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
