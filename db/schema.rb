@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_30_024150) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_30_062515) do
   create_table "activities", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "content"
     t.string "link_img"
@@ -18,6 +18,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_024150) do
     t.date "deatline_date"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "banner_img"
   end
 
   create_table "app_users", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
