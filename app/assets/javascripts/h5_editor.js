@@ -11,6 +11,8 @@
   var BACKEND_PACKAGES = BOOTSTRAP.packages || [];
   var SAVE_URL = BOOTSTRAP.saveUrl;
   var UPLOAD_URL = BOOTSTRAP.uploadUrl;
+  // 配置协议版本：保存时统一按当前编辑器支持的版本落库，避免沿用旧配置里的版本号
+  var SCHEMA_VERSION = '1.5.0';
 
   function byId(id) { return document.getElementById(id); }
 
@@ -70,7 +72,7 @@
   function createDefaultConfig() {
     var activity = BOOTSTRAP.activity || {};
     return {
-      schemaVersion: '1.5.0',
+      schemaVersion: SCHEMA_VERSION,
       activityEnabled: true,
       activityName: activity.name || '',
       schedule: {
@@ -627,14 +629,19 @@
     var renderPlanBox = function (side) {
       var c = cards[side];
       var isAct = activeCardSide === side;
+      var bonusLabel = getBonusDisplayText(c);
+      var bonusTagHtml = bonusLabel ? '<div class="plan-bonus-tag">赠' + esc(bonusLabel) + '</div>' : '';
       return '<div class="plan-box ' + side + (isAct ? ' active' : '') + '" data-card-side="' + side + '">' +
         '<div class="plan-thumb-icon">👍</div>' +
+        bonusTagHtml +
         '<div class="plan-side-tag">' + esc(c.tabLabel) + '</div>' +
         c.highlights.map(function (h) {
           return '<div class="hl-item"><div class="hl-main">' + esc(h.main) + '</div><div class="hl-sub">' + esc(h.sub) + '</div></div>';
         }).join('') +
         '</div>';
     };
+
+    var activeBonusLabel = getBonusDisplayText(active);
 
     return '<div class="promo-card-wrap"><div class="promo-card"><div>' +
       '<div class="promo-card-head">' +
@@ -644,6 +651,8 @@
       '<div class="promo-stats">' + statsHtml + '</div>' +
       '<div class="vs-grid">' + renderPlanBox('left') + '<div class="vs-badge">VS</div>' + renderPlanBox('right') + '</div>' +
       '</div><div>' +
+      '<div class="cta-wrap">' +
+      (activeBonusLabel ? '<div class="cta-bonus-bubble">🎁 限时加赠 ' + esc(activeBonusLabel) + '</div>' : '') +
       '<button class="cta-btn" id="main-cta-btn" type="button">' +
       '<div class="cta-left">' +
       '<span class="cta-price-tag">' + esc(active.priceTag) + '</span>' +
@@ -652,6 +661,7 @@
       '</div>' +
       '<div class="cta-right">' + esc(active.btnText) + '</div>' +
       '</button>' +
+      '</div>' +
       '<div class="promo-tip">' + esc(active.promoTip) + '</div>' +
       '</div></div></div>';
   }
@@ -708,7 +718,8 @@
       return '<button class="sticky-tab ' + (activeCardSide === side ? 'active' : '') + '" type="button" data-card-side="' + side + '">' +
         esc(cards[side].tabLabel) + ' ¥' + esc(cards[side].price) + '</button>';
     }).join('');
-    byId('sticky-buy-btn').textContent = '¥' + active.price + ' ' + active.btnText;
+    var bonusLabel = getBonusDisplayText(active);
+    byId('sticky-buy-btn').textContent = '¥' + active.price + ' ' + active.btnText + (bonusLabel ? ' · 送' + bonusLabel : '');
   }
 
   function observeMainCta() {
@@ -726,8 +737,10 @@
 
   function handleMockBuy() {
     var active = CONFIG.packageModule.cards[activeCardSide];
+    var bonusLabel = getBonusDisplayText(active);
+    var bonusText = active.bonusDays > 0 ? '（展示：赠' + bonusLabel + ' ｜ 实际发放 ' + active.bonusDays + ' 天）' : '';
     showToast(active.packageId
-      ? '预览：拉起支付 套餐 ' + active.packageId + ' ｜ ¥' + active.price
+      ? '预览：拉起支付 套餐 ' + active.packageId + ' ｜ ¥' + active.price + bonusText
       : '预览：当前卡片未绑定套餐');
   }
 
@@ -746,14 +759,42 @@
     btn.textContent = saving ? '保存中…' : '保存配置';
   }
 
+  // 落库/导出用的配置协议（与 H5 渲染端约定）：只输出白名单字段，
+  // Pad 未开启时置 null 表示降级复用 Phone，弹幕无文案时自动关闭
+  function buildExportPayload() {
+    function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      updatedAt: new Date().toISOString(),
+      activityEnabled: CONFIG.activityEnabled,
+      activityName: CONFIG.activityName,
+      schedule: clone(CONFIG.schedule),
+      theme: clone(CONFIG.theme),
+      appEntries: clone(CONFIG.appEntries),
+      danmaku: {
+        enabled: CONFIG.danmaku.enabled && CONFIG.danmaku.items.length > 0,
+        isRandom: CONFIG.danmaku.isRandom,
+        speed: danmakuEngine.speed,
+        items: CONFIG.danmaku.items.slice()
+      },
+      padEnabled: CONFIG.padEnabled,
+      padFallbackToPhone: !CONFIG.padEnabled,
+      assets: {
+        phone: clone(CONFIG.assets.phone),
+        pad: CONFIG.padEnabled ? clone(CONFIG.assets.pad) : null
+      },
+      packageModule: clone(CONFIG.packageModule)
+    };
+  }
+
   function handleSave() {
     var error = validateConfig();
     if (error) {
       showToast(error);
       return;
     }
-    var payload = JSON.parse(JSON.stringify(CONFIG));
-    payload.updatedAt = new Date().toISOString();
+    var payload = buildExportPayload();
 
     setSaving(true);
     fetch(SAVE_URL, {
@@ -796,7 +837,7 @@
   }
 
   function showJsonModal() {
-    byId('json-output').textContent = JSON.stringify(CONFIG, null, 2);
+    byId('json-output').textContent = JSON.stringify(buildExportPayload(), null, 2);
     byId('json-modal').classList.add('open');
   }
 
@@ -904,6 +945,10 @@
       }
       if (el.hasAttribute('data-hl')) {
         updateCardHighlight(el.getAttribute('data-card-side-input'), Number(el.getAttribute('data-hl')), el.getAttribute('data-field'), el.value);
+        return;
+      }
+      if (el.hasAttribute('data-card-bonus')) {
+        updateCardBonusDays(el.getAttribute('data-card-side-input'), el.value);
         return;
       }
       var cardField = el.getAttribute('data-card-field');
