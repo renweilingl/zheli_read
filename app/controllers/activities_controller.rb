@@ -27,9 +27,16 @@ class ActivitiesController < ApplicationController
   end
 
   def update
+    if @activity.update!(activity_params)
+      redirect_to :activities, notice: '活动内容更新成功。'
+    else
+      render :edit, status: :unprocessable_entity
+    end
   end
 
   def destroy
+    @activity.destroy
+    redirect_to :activities, notice: '删除成功。'
   end
 
   private
@@ -38,7 +45,7 @@ class ActivitiesController < ApplicationController
   end
   def activity_params
     params.require(:activity).permit(
-      :content, :link_img, :start_date, :deatline_date
+      :content, :link_img, :start_date, :deatline_date, :banner_img
     )
   end
 end
