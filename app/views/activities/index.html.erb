@@ -38,7 +38,13 @@
           </td>
           <td><%= x.start_date %></td>
           <td><%= x.deatline_date %></td>
-          <td></td>
+          <td>
+            <% if x.active? %>
+              <span class="layui-badge layui-bg-green">生效中</span>
+            <% else %>
+              <span class="layui-badge layui-bg-gray">未生效</span>
+            <% end %>
+          </td>
           <td style="text-align:center;">
             <div class="layui-btn-group">
               <%= link_to '查看', activity_path(x), class: 'layui-btn layui-btn-sm layui-btn-normal' %>
