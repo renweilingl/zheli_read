@@ -32,7 +32,7 @@
   <div class="layui-form-item">
     <label class="layui-form-label">结束时间<span style="color: red;">*</span></label>
     <div class="layui-input-block">
-      <input type="text" name="activity[deatline_date]" id="end-time" value="<%= @activity.deatline_date&.strftime('%Y-%m-%d') %>" placeholder="请选择结束时间" class="layui-input" lay-verify="required">
+      <input type="text" name="activity[deatline_date]" id="end-time" value="<%= @activity.deatline_date&.strftime('%Y-%m-%d') %>" placeholder="请选择结束时间" class="layui-input" lay-verify="required|end_date">
     </div>
   </div>
 
@@ -54,12 +54,35 @@ layui.use(['form', 'upload', 'laydate', 'layer'], function() {
   var layer = layui.layer;
   var $ = layui.$;
 
-  laydate.render({
-    elem: '#start-time',
-  });
+  // 结束时间不得早于开始时间：结束时间可选范围跟随开始时间联动
+  function toDate(value) {
+    return new Date(value.replace(/-/g, '/'));
+  }
+
+  function renderEndDate() {
+    laydate.render({
+      elem: '#end-time',
+      min: $('#start-time').val() || '1900-1-1'
+    });
+  }
 
   laydate.render({
-    elem: '#end-time',
+    elem: '#start-time',
+    done: function(value) {
+      renderEndDate();
+    }
+  });
+
+  renderEndDate();
+
+  form.verify({
+    end_date: function(value) {
+      var startValue = $('#start-time').val();
+      if (!value || !startValue) return; // 为空时由 required 规则提示
+      if (toDate(value) < toDate(startValue)) {
+        return '结束时间必须晚于或等于开始时间';
+      }
+    }
   });
 
   upload.render({
