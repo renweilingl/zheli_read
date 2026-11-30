@@ -1,0 +1,54 @@
+<div class="layui-tab">
+  <div class="x-nav">
+    <span class="layui-breadcrumb">
+      <a href="">运营工具</a>
+      <a><cite>活动管理</cite></a>
+    </span>
+    <%= render 'common/user_info' %>
+  </div>
+
+  <div class="x-body">
+    <div class="layui-row">
+      <div class="layui-col-xs9">
+        <%= link_to :new_activity, class: 'layui-btn layui-bg-blue' do %>
+          <i class="layui-icon"></i>新增活动
+        <% end %>
+      </div>
+    </div>
+
+    <table class="layui-table">
+      <thead>
+        <tr>
+          <th style="width: 50px;">ID</th>
+          <th>链接文字</th>
+          <th>浮动图片</th>
+          <th>开始日期</th>
+          <th>截止日期</th>
+          <th>状态</th>
+          <th width="160" style="text-align:center;">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @activities.each do |x| %>
+        <tr>
+          <td><%= x.id %></td>
+          <td><%= x.content %></td>
+          <td>
+            <img src="<%= FileMap.new(x.link_img, "img").secrity_src %>" style="width: 48px; height: 64px; object-fit: cover; border-radius: 4px;" />
+          </td>
+          <td><%= x.start_date %></td>
+          <td><%= x.deatline_date %></td>
+          <td></td>
+          <td style="text-align:center;">
+            <div class="layui-btn-group">
+              <%= link_to '查看', activity_path(x), class: 'layui-btn layui-btn-sm layui-btn-normal' %>
+              <%= link_to '编辑', edit_activity_path(x), class: 'layui-btn layui-btn-sm' %>
+            </div>
+          </td>
+        </tr>
+        <% end %>
+      </tbody>
+    </table>
+
+  </div>
+</div>

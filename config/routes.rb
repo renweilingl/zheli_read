@@ -149,4 +149,6 @@ Rails.application.routes.draw do
       post :enable
     end
   end
+
+  resources :activities
 end
