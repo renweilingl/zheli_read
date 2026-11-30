@@ -150,5 +150,10 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :activities
+  resources :activities do
+    member do
+      get :h5_edit
+      patch :h5_update
+    end
+  end
 end

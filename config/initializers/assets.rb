@@ -6,8 +6,8 @@ Rails.application.config.assets.version = "1.0"
 # Add additional assets to the asset load path.
 # Rails.application.config.assets.paths << Emoji.images_path
 
-Rails.application.config.assets.precompile += %w[application.css wangeditor.css]
-Rails.application.config.assets.precompile += %w[application.js wangeditor.js]
+Rails.application.config.assets.precompile += %w[application.css wangeditor.css h5_editor.css]
+Rails.application.config.assets.precompile += %w[application.js wangeditor.js h5_editor.js]
 
 # Precompile additional assets.
 # application.js, application.css, and all non-JS/CSS in the app/assets

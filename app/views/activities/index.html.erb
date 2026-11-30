@@ -20,13 +20,11 @@
       <thead>
         <tr>
           <th style="width: 50px;">ID</th>
-          <th>链接文字</th>
-          <th>浮动图片</th>
-          <th>Banner图片</th>
+          <th>活动名称</th>
           <th>开始日期</th>
           <th>截止日期</th>
           <th>状态</th>
-          <th width="160" style="text-align:center;">操作</th>
+          <th width="230" style="text-align:center;">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -34,16 +32,6 @@
         <tr>
           <td><%= x.id %></td>
           <td><%= x.content %></td>
-          <td>
-            <% unless x.link_img.blank? %>
-              <img src="<%= FileMap.new(x.link_img, "img").secrity_src %>" style="width: 48px; height: auto; object-fit: cover; border-radius: 4px;" />
-            <% end %>
-          </td>
-          <td>
-            <% unless x.banner_img.blank? %>
-              <img src="<%= FileMap.new(x.banner_img, "img").secrity_src %>" style="width: 48px; height: auto; object-fit: cover; border-radius: 4px;" />
-            <% end %>
-          </td>
           <td><%= x.start_date %></td>
           <td><%= x.deatline_date %></td>
           <td>
@@ -57,6 +45,7 @@
             <div class="layui-btn-group">
               <%#= link_to '查看', activity_path(x), class: 'layui-btn layui-btn-sm layui-btn-normal' %>
               <%= link_to '编辑', edit_activity_path(x), class: 'layui-btn layui-btn-sm' %>
+              <%= link_to 'H5配置', h5_edit_activity_path(x), class: 'layui-btn layui-btn-sm layui-btn-normal' %>
               <%= link_to '删除', activity_path(x), method: :delete, class: "layui-btn layui-btn-sm layui-bg-red", title: "删除", data: { confirm: "确定要删除该活动吗？此操作不可恢复。" } %>
             </div>
           </td>
