@@ -113,7 +113,7 @@
 
             <!-- 入口二：首页悬浮小图 -->
             <div class="cms-field" style="margin-top:14px; padding-top:12px; border-top:1px solid #f3f4f6;">
-              <label>入口二：首页悬浮按钮小图</label>
+              <label>入口二：首页悬浮按钮小图（必须 160×160px，≤ 2MB）</label>
               <div style="display:flex; align-items:center; gap:10px;">
                 <img id="preview-float-icon" class="img-thumb" style="width:48px; height:48px;" alt="">
                 <div class="img-empty" id="float-icon-empty" style="width:48px; height:48px; flex-shrink:0;">未上传</div>
@@ -139,11 +139,14 @@
         <div class="tab-pane" id="pane-assets">
           <div class="cms-card">
             <div class="cms-card-header">
-              <span class="cms-card-title">Pad 横版适配开关</span>
+              <span class="cms-card-title">Pad 横版独立适配开关</span>
               <label class="switch">
                 <input type="checkbox" id="cfg-pad-enabled">
                 <span class="slider"></span>
               </label>
+            </div>
+            <div id="pad-fallback-tip" class="pad-fallback-tip">
+              当前未开启 Pad 独立横版：Pad 端将自动复用 Phone 竖版页面与切图。
             </div>
             <div class="device-tabs">
               <div class="device-tab active" id="tab-phone" data-device="phone">📱 Phone 竖版</div>
@@ -168,7 +171,7 @@
             </div>
 
             <div class="cms-field">
-              <label id="label-top-banners">顶部主视觉头图</label>
+              <label id="label-top-banners">顶部主视觉头图（必须宽 750px，≤ 2MB）</label>
               <div class="img-list" id="list-top-banners"></div>
               <label class="btn btn-sm" style="display:inline-block;">
                 + 上传头图
@@ -177,7 +180,7 @@
             </div>
 
             <div class="cms-field" style="margin-top:14px;">
-              <label id="label-detail-images">底部福利/规则详情图</label>
+              <label id="label-detail-images">底部福利/规则详情图（必须宽 750px，≤ 2MB）</label>
               <div class="img-list" id="list-detail-images"></div>
               <label class="btn btn-sm" style="display:inline-block;">
                 + 上传详情图
@@ -201,6 +204,16 @@
                 <label>绑定后台价格套餐</label>
                 <select id="cfg-<%= side %>-pkg"></select>
                 <div id="cfg-<%= side %>-pkg-info" class="cms-hint"></div>
+              </div>
+              <div class="cms-row" style="margin-bottom:10px;">
+                <div class="cms-field" style="margin-bottom:0;">
+                  <label>额外赠送天数（0 为不赠送）</label>
+                  <input type="number" id="cfg-<%= side %>-bonus" min="0" step="1" placeholder="0" data-card-side-input="<%= side %>" data-card-bonus="bonusDays">
+                </div>
+                <div class="cms-field" style="margin-bottom:0;">
+                  <label>赠送展示别名（选填）</label>
+                  <input type="text" id="cfg-<%= side %>-bonus-alias" placeholder="<%= side == "left" ? "如：一年（不填显示天数）" : "如：1个月（不填显示天数）" %>" data-card-side-input="<%= side %>" data-card-field="bonusAlias">
+                </div>
               </div>
               <div class="cms-row">
                 <div class="cms-field"><label>侧边竖排标签</label><input type="text" id="cfg-<%= side %>-tab" data-card-side-input="<%= side %>" data-card-field="tabLabel"></div>
@@ -242,7 +255,7 @@
             <div class="cms-field">
               <label>导入弹幕文案（.txt 文件，每行一条）</label>
               <input type="file" accept=".txt,text/plain" id="danmaku-txt" style="font-size:12px;">
-              <div class="cms-hint" id="danmaku-count-hint">当前共 0 条弹幕，采用匀速单轨队列渲染，支持大批量导入不加速不闪烁</div>
+              <div class="cms-hint" id="danmaku-count-hint">当前共 0 条弹幕，匀速单轨队列渲染</div>
               <div class="danmaku-list" id="cms-danmaku-list"></div>
             </div>
           </div>

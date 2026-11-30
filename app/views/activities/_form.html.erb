@@ -1,11 +1,12 @@
 <%= form_for(@activity, url: @activity.new_record? ? :activities : :activity,method: @activity.new_record? ? :post : :put, :html => {:class => "layui-form"}) do |f| %> 
   <div class="layui-form-item">
-    <label class="layui-form-label">链接文字<span style="color: red;">*</span></label>
+    <label class="layui-form-label">活动名称<span style="color: red;">*</span></label>
     <div class="layui-input-block">
-      <%= f.text_field :content, class: :'layui-input', placeholder: "链接文字" %>
+      <%= f.text_field :content, class: :'layui-input', placeholder: "活动名称" %>
     </div>
   </div>
 
+  <% if false %>
   <div class="layui-form-item">
     <label class="layui-form-label">浮窗图片<span style="color: red;">*</span></label>
     <div class="layui-input-block">
@@ -37,6 +38,7 @@
       <input type="hidden" name="activity[banner_img]" id="banner-url" value="<%= @activity.banner_img %>">
     </div>
   </div>
+  <% end %>
 
   <div class="layui-form-item">
     <label class="layui-form-label">开始时间<span style="color: red;">*</span></label>
@@ -101,13 +103,12 @@ layui.use(['form', 'upload', 'laydate', 'layer'], function() {
     }
   });
 
-  upload.render({
+  /*upload.render({
       elem: '#upload-img',
       url: '/files/upload_img',
       accept: 'images',
       before: function(obj){
         obj.preview(function(index, file, result){
-          //$('#cover-img-preview').removeClass('layui-hide').find('img').attr('src',result);
         });
       },
       done: function(res){
@@ -128,7 +129,6 @@ layui.use(['form', 'upload', 'laydate', 'layer'], function() {
       accept: 'images',
       before: function(obj){
         obj.preview(function(index, file, result){
-          //$('#cover-img-preview').removeClass('layui-hide').find('img').attr('src',result);
         });
       },
       done: function(res){
@@ -141,6 +141,6 @@ layui.use(['form', 'upload', 'laydate', 'layer'], function() {
            alert("上传失败！");
         }
       }
-  });
+  });*/
 });
 </script>

@@ -56,6 +56,8 @@
       price: pkg.price === undefined ? 0 : pkg.price,
       originalPrice: pkg.originalPrice === undefined ? 0 : pkg.originalPrice,
       btnText: pkg.title ? '立即开通' : '',
+      bonusDays: 0,
+      bonusAlias: '',
       promoTip: '',
       highlights: [
         { main: '', sub: '' },
@@ -68,7 +70,7 @@
   function createDefaultConfig() {
     var activity = BOOTSTRAP.activity || {};
     return {
-      schemaVersion: '1.3.0',
+      schemaVersion: '1.5.0',
       activityEnabled: true,
       activityName: activity.name || '',
       schedule: {
@@ -245,11 +247,11 @@
     var icon = CONFIG.appEntries.floatingIcon;
     setEntryPreview('preview-home-banner', 'home-banner-empty', 'home-banner-dim', banner,
       banner.url
-        ? '当前尺寸：' + banner.width + '×' + banner.height + 'px（2:1）' + (banner.name ? ' ｜ ' + banner.name : '')
+        ? '当前尺寸：' + banner.width + '×' + banner.height + 'px（2:1 ✓）' + (banner.name ? ' ｜ ' + banner.name : '')
         : '未上传，要求 2:1 比例（建议 800×400px），≤ 2MB');
     setEntryPreview('preview-float-icon', 'float-icon-empty', 'float-icon-dim', icon,
       icon.url
-        ? '当前尺寸：' + icon.width + '×' + icon.height + 'px' + (icon.name ? ' ｜ ' + icon.name : '')
+        ? '当前尺寸：' + icon.width + '×' + icon.height + 'px ✓' + (icon.name ? ' ｜ ' + icon.name : '')
         : '未上传，要求 160×160px 透明 PNG，≤ 2MB');
     byId('cfg-bottom-text').value = CONFIG.appEntries.bottomText;
 
@@ -320,11 +322,12 @@
 
   function syncPadTabState() {
     byId('tab-pad').classList.toggle('disabled', !CONFIG.padEnabled);
+    byId('pad-fallback-tip').style.display = CONFIG.padEnabled ? 'none' : 'block';
   }
 
   function switchDeviceMode(mode) {
     if (mode === 'pad' && !CONFIG.padEnabled) {
-      showToast('请先开启「Pad 横版适配开关」');
+      showToast('当前未开启 Pad 独立横版，Pad 端将自动复用 Phone 竖版');
       return;
     }
     currentDevice = mode;
@@ -378,6 +381,8 @@
       ? '已绑定套餐 ID: ' + pkg.packageId + ' ｜ 售价 ¥' + card.price + '（原价 ¥' + card.originalPrice + '）' +
         (pkg.effectiveDays ? ' ｜ 有效期 ' + pkg.effectiveDays + ' 天' : '')
       : (card.packageId ? '已绑定的套餐 ID ' + card.packageId + ' 不在当前可选套餐列表中' : '未绑定套餐，价格与文案需手动填写');
+    byId('cfg-' + side + '-bonus').value = card.bonusDays || 0;
+    byId('cfg-' + side + '-bonus-alias').value = card.bonusAlias || '';
     byId('cfg-' + side + '-tab').value = card.tabLabel;
     byId('cfg-' + side + '-badge').value = card.badge;
     byId('cfg-' + side + '-title').value = card.title;
@@ -399,6 +404,18 @@
     var card = CONFIG.packageModule.cards[side];
     card[field] = (field === 'price' || field === 'originalPrice') ? (parseFloat(value) || 0) : value;
     renderPreview();
+  }
+
+  function updateCardBonusDays(side, value) {
+    CONFIG.packageModule.cards[side].bonusDays = Math.max(0, parseInt(value, 10) || 0);
+    renderPreview();
+  }
+
+  // 有别名展示别名，没有就展示天数；0 天视为不赠送
+  function getBonusDisplayText(card) {
+    if (!card.bonusDays || card.bonusDays <= 0) return '';
+    var alias = String(card.bonusAlias || '').trim();
+    return alias ? alias : card.bonusDays + '天';
   }
 
   function updateCardHighlight(side, idx, field, value) {
