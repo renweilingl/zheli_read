@@ -4,6 +4,9 @@ class ActivitiesController < ApplicationController
 
   layout "h5_editor", only: [:h5_edit]
 
+  # 配置台填的是运营本地时间且不带时区，排期统一按北京时间换算
+  SCHEDULE_ZONE = "Asia/Shanghai"
+
   def index
     @per_page = params[:per_page] || 20
 
@@ -44,6 +47,8 @@ class ActivitiesController < ApplicationController
   # H5 活动页配置台
   def h5_edit
     @packages = Package.where(is_delete: false).order("id asc")
+    # 落库的排期是秒级时间戳，配置台仍按 datetime-local 字符串渲染，读出来时转回去
+    @h5_config = config_for_form(@activity.h5_contents)
   end
 
   def h5_update
@@ -71,8 +76,10 @@ class ActivitiesController < ApplicationController
       return
     end
 
-    @activity.h5_contents = contents
+    # 先用字面排期同步日期字段，再把排期转成时间戳，最后一起落库
     sync_schedule_dates(contents)
+    stamp_schedule(contents)
+    @activity.h5_contents = contents
     if @activity.save
       render json: { success: true, message: '保存成功' }
     else
@@ -99,12 +106,41 @@ class ActivitiesController < ApplicationController
     @activity.deatline_date = deatline_date if deatline_date
   end
   # 配置里是 datetime-local 的 "2026-12-15T23:59"，按字面日期取值，不做时区换算；
-  # 解析不出来就跳过，避免把已有日期清空
+  # 已经是时间戳的按北京时间取日期。解析不出来就跳过，避免把已有日期清空
   def config_date(value)
+    return ActiveSupport::TimeZone[SCHEDULE_ZONE].at(value).to_date if value.is_a?(Integer)
     matched = value.to_s.match(/\A(\d{4})-(\d{1,2})-(\d{1,2})/)
     return nil unless matched
     Date.new(matched[1].to_i, matched[2].to_i, matched[3].to_i)
   rescue ArgumentError
     nil
+  end
+  # 排期转成秒级时间戳落库；解析不出来的原样保留，不静默丢数据
+  def stamp_schedule(contents)
+    schedule = contents["schedule"]
+    return unless schedule.is_a?(Hash)
+    %w[startTime endTime].each do |key|
+      stamp = to_epoch_seconds(schedule[key])
+      schedule[key] = stamp unless stamp.nil?
+    end
+  end
+  def to_epoch_seconds(value)
+    return value if value.is_a?(Integer)
+    ActiveSupport::TimeZone[SCHEDULE_ZONE].parse(value.to_s)&.to_i
+  end
+  # 读取时把时间戳转回 datetime-local 字符串，配置台的交互与显示保持原样
+  def config_for_form(contents)
+    return contents unless contents.is_a?(Hash)
+    config = contents.deep_dup
+    schedule = config["schedule"]
+    return config unless schedule.is_a?(Hash)
+    %w[startTime endTime].each do |key|
+      schedule[key] = to_form_value(schedule[key])
+    end
+    config
+  end
+  def to_form_value(value)
+    return value unless value.is_a?(Integer)
+    ActiveSupport::TimeZone[SCHEDULE_ZONE].at(value).strftime("%Y-%m-%dT%H:%M")
   end
 end
