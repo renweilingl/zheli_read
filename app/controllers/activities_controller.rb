@@ -127,6 +127,9 @@ class ActivitiesController < ApplicationController
   def to_epoch_seconds(value)
     return value if value.is_a?(Integer)
     ActiveSupport::TimeZone[SCHEDULE_ZONE].parse(value.to_s)&.to_i
+  rescue ArgumentError
+    # 像 "2027-13-45T99:99" 这种越界值 TimeZone#parse 会抛异常而不是返回 nil
+    nil
   end
   # 读取时把时间戳转回 datetime-local 字符串，配置台的交互与显示保持原样
   def config_for_form(contents)
