@@ -76,8 +76,8 @@ class ActivitiesController < ApplicationController
       return
     end
 
-    # 先用字面排期同步日期字段，再把排期转成时间戳，最后一起落库
-    sync_schedule_dates(contents)
+    # 先用字面排期同步 datetime 字段，再把排期转成时间戳，最后一起落库
+    sync_schedule_times(contents)
     stamp_schedule(contents)
     @activity.h5_contents = contents
     if @activity.save
@@ -96,22 +96,28 @@ class ActivitiesController < ApplicationController
       :content, :start_date, :deatline_date
     )
   end
-  # H5 配置里的排期同步回 start_date / deatline_date，活动列表的进行中状态靠这两个字段判断
-  def sync_schedule_dates(contents)
+  # H5 配置里的排期同步回 start_date / deatline_date（datetime 字段，时分秒一起存），
+  # 活动列表的生效状态靠这两个字段判断
+  def sync_schedule_times(contents)
     schedule = contents["schedule"]
     return unless schedule.is_a?(Hash)
-    start_date = config_date(schedule["startTime"])
-    deatline_date = config_date(schedule["endTime"])
-    @activity.start_date = start_date if start_date
-    @activity.deatline_date = deatline_date if deatline_date
+    start_time = config_time(schedule["startTime"])
+    deatline_time = config_time(schedule["endTime"])
+    @activity.start_date = start_time if start_time
+    @activity.deatline_date = deatline_time if deatline_time
   end
-  # 配置里是 datetime-local 的 "2026-12-15T23:59"，按字面日期取值，不做时区换算；
-  # 已经是时间戳的按北京时间取日期。解析不出来就跳过，避免把已有日期清空
-  def config_date(value)
-    return ActiveSupport::TimeZone[SCHEDULE_ZONE].at(value).to_date if value.is_a?(Integer)
-    matched = value.to_s.match(/\A(\d{4})-(\d{1,2})-(\d{1,2})/)
+  # 配置里是 datetime-local 的 "2027-06-01T09:30"，按字面取值不做时区换算，
+  # 存进 datetime 字段后读出来仍是 09:30；只给日期时按 00:00:00 处理。
+  # 已经是时间戳的按北京时间还原成同样的字面值。解析不出来就跳过，避免清空已有值
+  def config_time(value)
+    if value.is_a?(Integer)
+      beijing = ActiveSupport::TimeZone[SCHEDULE_ZONE].at(value)
+      return Time.zone.local(beijing.year, beijing.month, beijing.day, beijing.hour, beijing.min, beijing.sec)
+    end
+    matched = value.to_s.match(/\A(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
     return nil unless matched
-    Date.new(matched[1].to_i, matched[2].to_i, matched[3].to_i)
+    year, month, day, hour, min, sec = matched.captures.map(&:to_i)
+    Time.zone.local(year, month, day, hour, min, sec)
   rescue ArgumentError
     nil
   end

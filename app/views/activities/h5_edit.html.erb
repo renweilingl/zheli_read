@@ -22,8 +22,8 @@
     activity: {
       id: @activity.id,
       name: @activity.content,
-      startTime: @activity.start_date&.strftime("%Y-%m-%dT00:00"),
-      endTime: @activity.deatline_date&.strftime("%Y-%m-%dT23:59")
+      startTime: @activity.start_date&.strftime("%Y-%m-%dT%H:%M"),
+      endTime: @activity.deatline_date&.strftime("%Y-%m-%dT%H:%M")
     },
     saveUrl: h5_update_activity_path(@activity),
     uploadUrl: upload_open_img_files_path
