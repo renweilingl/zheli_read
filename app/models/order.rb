@@ -37,6 +37,7 @@ class Order < ApplicationRecord
   belongs_to :membership, optional: true # 关联会员
 
   belongs_to :package, optional: true
+  belongs_to :activity, optional: true
 
   # 作用域
   scope :pending, -> { where(status: :pending) }
