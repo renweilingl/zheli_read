@@ -10,15 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_30_065632) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_30_082024) do
   create_table "activities", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "content"
-    t.string "link_img"
     t.date "start_date"
     t.date "deatline_date"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "banner_img"
     t.json "h5_contents"
   end
 

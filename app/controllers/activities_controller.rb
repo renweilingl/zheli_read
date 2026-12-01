@@ -85,7 +85,6 @@ class ActivitiesController < ApplicationController
   end
   def activity_params
     params.require(:activity).permit(
-      #:content, :link_img, :start_date, :deatline_date, :banner_img
       :content, :start_date, :deatline_date
     )
   end
