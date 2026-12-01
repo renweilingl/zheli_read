@@ -1168,3 +1168,17 @@
 				opacity: .6;
 				cursor: not-allowed;
 			}
+
+			/* 首屏氛围主色的 Phone / Pad 独立开关 */
+			.hero-switch-box {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				padding: 8px 10px;
+				font-size: 12px;
+				color: var(--cms-text);
+				background: #f9fafb;
+				border: 1px solid var(--cms-border);
+				border-radius: 6px;
+			}

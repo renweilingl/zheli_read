@@ -12,7 +12,7 @@
   var SAVE_URL = BOOTSTRAP.saveUrl;
   var UPLOAD_URL = BOOTSTRAP.uploadUrl;
   // 配置协议版本：保存时统一按当前编辑器支持的版本落库，避免沿用旧配置里的版本号
-  var SCHEMA_VERSION = '1.5.0';
+  var SCHEMA_VERSION = '1.6.0';
 
   // App 首页共用入口 / 弹窗图片：上传校验规则 + 预览节点，新增图片位只需在这里加一项
   var ENTRY_RULES = {
@@ -127,7 +127,8 @@
         endTime: activity.endTime || ''
       },
       theme: {
-        heroColorEnabled: true,
+        phoneHeroColorEnabled: true,
+        padHeroColorEnabled: true,
         heroTopColor: '#ff3b5c',
         pageBgColor: '#fff5d6'
       },
@@ -163,7 +164,20 @@
     };
   }
 
-  var CONFIG = mergeConfig(createDefaultConfig(), BOOTSTRAP.config);
+  // 1.5.0 及以前的配置只有一个 heroColorEnabled（同时控制两端）：
+  // 读取时把它继承给两个新开关，并丢弃旧字段，保证导出的 theme 里只有新字段
+  function loadConfig(saved) {
+    var config = mergeConfig(createDefaultConfig(), saved);
+    var savedTheme = (saved && saved.theme) || {};
+    if (typeof savedTheme.heroColorEnabled === 'boolean') {
+      if (typeof savedTheme.phoneHeroColorEnabled !== 'boolean') config.theme.phoneHeroColorEnabled = savedTheme.heroColorEnabled;
+      if (typeof savedTheme.padHeroColorEnabled !== 'boolean') config.theme.padHeroColorEnabled = savedTheme.heroColorEnabled;
+    }
+    delete config.theme.heroColorEnabled;
+    return config;
+  }
+
+  var CONFIG = loadConfig(BOOTSTRAP.config);
   var SAVED_CONFIG = BOOTSTRAP.config ? JSON.parse(JSON.stringify(BOOTSTRAP.config)) : null;
   var currentDevice = 'phone';
   var activeCardSide = CONFIG.packageModule.defaultSelected === 'right' ? 'right' : 'left';
@@ -301,11 +315,11 @@
     });
     byId('cfg-bottom-text').value = CONFIG.appEntries.bottomText;
 
-    byId('cfg-hero-color-enabled').checked = CONFIG.theme.heroColorEnabled;
+    byId('cfg-phone-hero-color-enabled').checked = CONFIG.theme.phoneHeroColorEnabled;
+    byId('cfg-pad-hero-color-enabled').checked = CONFIG.theme.padHeroColorEnabled;
     byId('cfg-hero-color').value = CONFIG.theme.heroTopColor;
-    byId('cfg-hero-color').disabled = !CONFIG.theme.heroColorEnabled;
-    byId('cfg-hero-color').style.opacity = CONFIG.theme.heroColorEnabled ? '1' : '0.4';
     byId('cfg-bg-color').value = CONFIG.theme.pageBgColor;
+    updateHeroColorInputState();
     applyThemeCss();
 
     byId('cfg-danmaku-random').checked = CONFIG.danmaku.isRandom;
@@ -333,12 +347,18 @@
     renderPreview();
   }
 
-  function toggleHeroColorEnabled(enabled) {
-    CONFIG.theme.heroColorEnabled = enabled;
-    var colorInput = byId('cfg-hero-color');
-    colorInput.disabled = !enabled;
-    colorInput.style.opacity = enabled ? '1' : '0.4';
+  // Phone / Pad 各自独立开关，色值共用；两端都关掉时取色器才置灰
+  function toggleHeroColorEnabled(key, enabled) {
+    CONFIG.theme[key] = !!enabled;
+    updateHeroColorInputState();
     renderPreview();
+  }
+
+  function updateHeroColorInputState() {
+    var anyEnabled = CONFIG.theme.phoneHeroColorEnabled || CONFIG.theme.padHeroColorEnabled;
+    var colorInput = byId('cfg-hero-color');
+    colorInput.disabled = !anyEnabled;
+    colorInput.style.opacity = anyEnabled ? '1' : '0.4';
   }
 
   function updateThemeColor(key, val) {
@@ -717,18 +737,19 @@
     var assets = CONFIG.assets[currentDevice];
     var topImgsHtml = slicesHtml(assets.topBanners);
     var detailImgsHtml = slicesHtml(assets.detailImages);
-    var heroColorCls = CONFIG.theme.heroColorEnabled ? '' : 'no-hero-color';
 
     if (currentDevice === 'phone') {
+      var phoneHeroCls = CONFIG.theme.phoneHeroColorEnabled ? '' : 'no-hero-color';
       container.innerHTML =
-        '<div class="phone-hero-stage ' + heroColorCls + '">' +
+        '<div class="phone-hero-stage ' + phoneHeroCls + '">' +
         '<div class="slice-stack">' + topImgsHtml + '</div>' +
         buildPackageCardHtml() +
         '</div>' +
         '<div class="slice-stack" style="padding-bottom:28px;">' + detailImgsHtml + '</div>';
     } else {
+      var padHeroCls = CONFIG.theme.padHeroColorEnabled ? '' : 'no-hero-color';
       container.innerHTML =
-        '<div class="pad-hero-stage ' + heroColorCls + '">' +
+        '<div class="pad-hero-stage ' + padHeroCls + '">' +
         '<div class="pad-hero-grid">' +
         '<div class="pad-poster-box">' + topImgsHtml + '</div>' +
         buildPackageCardHtml() +
@@ -862,7 +883,7 @@
       showToast('当前活动还没有已保存的配置');
       return;
     }
-    CONFIG = mergeConfig(createDefaultConfig(), SAVED_CONFIG);
+    CONFIG = loadConfig(SAVED_CONFIG);
     activeCardSide = CONFIG.packageModule.defaultSelected === 'right' ? 'right' : 'left';
     syncFormFromConfig();
     switchDeviceMode(currentDevice);
@@ -956,7 +977,8 @@
       var el = e.target;
       if (el.id === 'cfg-activity-enabled') { toggleActivityEnabled(el.checked); return; }
       if (el.id === 'cfg-pad-enabled') { togglePadEnabled(el.checked); return; }
-      if (el.id === 'cfg-hero-color-enabled') { toggleHeroColorEnabled(el.checked); return; }
+      if (el.id === 'cfg-phone-hero-color-enabled') { toggleHeroColorEnabled('phoneHeroColorEnabled', el.checked); return; }
+      if (el.id === 'cfg-pad-hero-color-enabled') { toggleHeroColorEnabled('padHeroColorEnabled', el.checked); return; }
       if (el.id === 'cfg-danmaku-random') { toggleDanmakuRandom(el.checked); return; }
       if (el.id === 'cfg-start-time') { CONFIG.schedule.startTime = el.value; return; }
       if (el.id === 'cfg-end-time') { CONFIG.schedule.endTime = el.value; return; }
