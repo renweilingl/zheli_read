@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class CreateActivityClickEvents < ActiveRecord::Migration[8.0]
+class CreateActivityClickEvents < ActiveRecord::Migration[7.1]
   def change
     create_table :activity_click_events do |t|
       t.bigint   :activity_id, null: false, comment: '活动ID'

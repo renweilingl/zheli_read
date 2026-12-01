@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_30_082024) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_01_000002) do
   create_table "activities", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "content"
     t.date "start_date"
@@ -18,6 +18,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_082024) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.json "h5_contents"
+  end
+
+  create_table "activity_click_events", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "activity_id", null: false, comment: "活动ID"
+    t.bigint "app_user_id", null: false, comment: "用户ID"
+    t.string "event_type", limit: 32, null: false, comment: "事件类型: h5_enter/banner_click/bottom_bar_click/order_submit/payment_success"
+    t.bigint "order_id", comment: "订单ID（下单/支付时关联）"
+    t.integer "package_id", comment: "套餐ID"
+    t.string "device", limit: 16, default: "phone", comment: "设备类型: phone/pad"
+    t.json "metadata", comment: "额外信息"
+    t.string "stat_date", null: false, comment: "日期 YYYY-MM-DD"
+    t.datetime "created_at", null: false
+    t.index ["activity_id", "event_type"], name: "idx_activity_click_events_activity_event"
+    t.index ["app_user_id", "stat_date"], name: "idx_activity_click_events_user_date"
+    t.index ["order_id"], name: "idx_activity_click_events_order"
   end
 
   create_table "app_users", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -415,6 +430,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_082024) do
     t.datetime "updated_at", null: false
     t.string "channel", limit: 32, comment: "支付渠道（继承自用户）"
     t.bigint "package_id"
+    t.bigint "activity_id", comment: "活动ID（来自哪个活动页面的下单）"
+    t.index ["activity_id"], name: "index_orders_on_activity_id"
     t.index ["app_user_id"], name: "index_orders_on_user_id"
     t.index ["membership_id"], name: "index_orders_on_membership_id"
     t.index ["order_no"], name: "index_orders_on_order_no", unique: true
