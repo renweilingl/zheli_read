@@ -1152,6 +1152,18 @@
 				border-radius: 0;
 			}
 
+			/* 弹窗图预览框：Pad 16:9 横图 / 手机 9:16 竖图 */
+			.banner-preview-box.ratio-16-9 {
+				aspect-ratio: 16 / 9;
+			}
+
+			.banner-preview-box.ratio-9-16 {
+				width: auto;
+				height: 240px;
+				aspect-ratio: 9 / 16;
+				margin: 0 auto 6px;
+			}
+
 			.btn[disabled] {
 				opacity: .6;
 				cursor: not-allowed;
