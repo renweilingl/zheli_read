@@ -72,6 +72,7 @@ class ActivitiesController < ApplicationController
     end
 
     @activity.h5_contents = contents
+    sync_schedule_dates(contents)
     if @activity.save
       render json: { success: true, message: '保存成功' }
     else
@@ -87,5 +88,23 @@ class ActivitiesController < ApplicationController
     params.require(:activity).permit(
       :content, :start_date, :deatline_date
     )
+  end
+  # H5 配置里的排期同步回 start_date / deatline_date，活动列表的进行中状态靠这两个字段判断
+  def sync_schedule_dates(contents)
+    schedule = contents["schedule"]
+    return unless schedule.is_a?(Hash)
+    start_date = config_date(schedule["startTime"])
+    deatline_date = config_date(schedule["endTime"])
+    @activity.start_date = start_date if start_date
+    @activity.deatline_date = deatline_date if deatline_date
+  end
+  # 配置里是 datetime-local 的 "2026-12-15T23:59"，按字面日期取值，不做时区换算；
+  # 解析不出来就跳过，避免把已有日期清空
+  def config_date(value)
+    matched = value.to_s.match(/\A(\d{4})-(\d{1,2})-(\d{1,2})/)
+    return nil unless matched
+    Date.new(matched[1].to_i, matched[2].to_i, matched[3].to_i)
+  rescue ArgumentError
+    nil
   end
 end
