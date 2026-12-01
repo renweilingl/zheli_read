@@ -14,6 +14,53 @@
   // 配置协议版本：保存时统一按当前编辑器支持的版本落库，避免沿用旧配置里的版本号
   var SCHEMA_VERSION = '1.5.0';
 
+  // App 首页共用入口 / 弹窗图片：上传校验规则 + 预览节点，新增图片位只需在这里加一项
+  var ENTRY_RULES = {
+    homeBanner: {
+      requireText: 'Banner 必须为 2:1 比例',
+      dimSuffix: '（2:1 ✓）',
+      emptyHint: '未上传，要求 2:1 比例（建议 800×400px），≤ 2MB',
+      okMsg: 'Banner 上传成功',
+      img: 'preview-home-banner', empty: 'home-banner-empty', dim: 'home-banner-dim',
+      check: function (s) { return s.width === s.height * 2; }
+    },
+    floatingIcon: {
+      requireText: '悬浮按钮必须为 160×160px',
+      dimSuffix: ' ✓',
+      emptyHint: '未上传，要求 160×160px 透明 PNG，≤ 2MB',
+      okMsg: '悬浮按钮上传成功',
+      img: 'preview-float-icon', empty: 'float-icon-empty', dim: 'float-icon-dim',
+      check: function (s) { return s.width === 160 && s.height === 160; }
+    },
+    phonePopup: {
+      requireText: '手机弹窗图必须为 9:16 比例',
+      dimSuffix: '（9:16 ✓）',
+      emptyHint: '未上传，要求 9:16 比例（建议 720×1280px），≤ 2MB',
+      okMsg: '手机弹窗图上传成功',
+      img: 'preview-phone-popup', empty: 'phone-popup-empty', dim: 'phone-popup-dim',
+      check: function (s) { return s.width * 16 === s.height * 9; }
+    },
+    padPopup: {
+      requireText: 'Pad 弹窗图必须为 16:9 比例',
+      dimSuffix: '（16:9 ✓）',
+      emptyHint: '未上传，要求 16:9 比例（建议 1280×720px），≤ 2MB',
+      okMsg: 'Pad 弹窗图上传成功',
+      img: 'preview-pad-popup', empty: 'pad-popup-empty', dim: 'pad-popup-dim',
+      check: function (s) { return s.width * 9 === s.height * 16; }
+    }
+  };
+
+  function entryValidate(rule, size) {
+    return rule.check(size)
+      ? ''
+      : '上传失败：' + rule.requireText + '（当前 ' + size.width + '×' + size.height + 'px）';
+  }
+
+  function entryDimText(rule, info) {
+    if (!info || !info.url) return rule.emptyHint;
+    return '当前尺寸：' + info.width + '×' + info.height + 'px' + rule.dimSuffix + (info.name ? ' ｜ ' + info.name : '');
+  }
+
   function byId(id) { return document.getElementById(id); }
 
   function esc(text) {
@@ -87,6 +134,8 @@
       appEntries: {
         homeBanner: { url: '', name: '', width: 0, height: 0 },
         floatingIcon: { url: '', name: '', width: 0, height: 0 },
+        phonePopup: { url: '', name: '', width: 0, height: 0 },
+        padPopup: { url: '', name: '', width: 0, height: 0 },
         bottomText: ''
       },
       danmaku: {
@@ -245,16 +294,11 @@
     byId('cfg-start-time').value = CONFIG.schedule.startTime;
     byId('cfg-end-time').value = CONFIG.schedule.endTime;
 
-    var banner = CONFIG.appEntries.homeBanner;
-    var icon = CONFIG.appEntries.floatingIcon;
-    setEntryPreview('preview-home-banner', 'home-banner-empty', 'home-banner-dim', banner,
-      banner.url
-        ? '当前尺寸：' + banner.width + '×' + banner.height + 'px（2:1 ✓）' + (banner.name ? ' ｜ ' + banner.name : '')
-        : '未上传，要求 2:1 比例（建议 800×400px），≤ 2MB');
-    setEntryPreview('preview-float-icon', 'float-icon-empty', 'float-icon-dim', icon,
-      icon.url
-        ? '当前尺寸：' + icon.width + '×' + icon.height + 'px ✓' + (icon.name ? ' ｜ ' + icon.name : '')
-        : '未上传，要求 160×160px 透明 PNG，≤ 2MB');
+    Object.keys(ENTRY_RULES).forEach(function (key) {
+      var rule = ENTRY_RULES[key];
+      var info = CONFIG.appEntries[key] || {};
+      setEntryPreview(rule.img, rule.empty, rule.dim, info, entryDimText(rule, info));
+    });
     byId('cfg-bottom-text').value = CONFIG.appEntries.bottomText;
 
     byId('cfg-hero-color-enabled').checked = CONFIG.theme.heroColorEnabled;
@@ -483,22 +527,12 @@
   }
 
   function handleEntryImgUpload(key, input) {
-    var validate = key === 'homeBanner'
-      ? function (s) {
-          return s.width === s.height * 2 ? '' : '上传失败：Banner 必须为 2:1 比例（当前 ' + s.width + '×' + s.height + 'px）';
-        }
-      : function (s) {
-          return (s.width === 160 && s.height === 160) ? '' : '上传失败：悬浮按钮必须为 160×160px（当前 ' + s.width + '×' + s.height + 'px）';
-        };
+    var rule = ENTRY_RULES[key];
+    if (!rule) return;
 
-    handleImageFile(input.files[0], validate, function (info) {
-      if (key === 'homeBanner') {
-        CONFIG.appEntries.homeBanner = info;
-        showToast('Banner 上传成功');
-      } else {
-        CONFIG.appEntries.floatingIcon = info;
-        showToast('悬浮按钮上传成功');
-      }
+    handleImageFile(input.files[0], function (size) { return entryValidate(rule, size); }, function (info) {
+      CONFIG.appEntries[key] = info;
+      showToast(rule.okMsg);
       syncFormFromConfig();
       renderPreview();
     });

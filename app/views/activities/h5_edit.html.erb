@@ -94,7 +94,7 @@
           </div>
 
           <div class="cms-card">
-            <div class="cms-card-header"><span class="cms-card-title">App 首页 3 大共用入口</span></div>
+            <div class="cms-card-header"><span class="cms-card-title">App 首页共用入口与弹窗图片</span></div>
             <!-- 入口一：Banner 大图预览 + 严格 2:1 上传 -->
             <div class="cms-field">
               <label class="required">入口一：首页 Banner 图（必须 2:1 比例，≤ 2MB）</label>
@@ -131,6 +131,38 @@
             <div class="cms-field" style="margin-top:14px; padding-top:12px; border-top:1px solid #f3f4f6;">
               <label>入口三：底部文字入口文案</label>
               <input type="text" id="cfg-bottom-text">
+            </div>
+
+            <!-- 手机弹窗图：严格 9:16 -->
+            <div class="cms-field" style="margin-top:14px; padding-top:12px; border-top:1px solid #f3f4f6;">
+              <label>手机弹窗图片（必须 9:16 比例，≤ 2MB）</label>
+              <div class="banner-preview-box ratio-9-16">
+                <img id="preview-phone-popup" alt="手机弹窗图预览">
+                <div class="img-empty" id="phone-popup-empty">未上传<br>要求 9:16 比例（建议 720×1280px）</div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div id="phone-popup-dim" class="cms-hint" style="margin-top:0;">未上传</div>
+                <label class="btn btn-sm" style="flex-shrink:0;">
+                  上传手机弹窗图
+                  <input type="file" accept="image/*" hidden data-entry-upload="phonePopup">
+                </label>
+              </div>
+            </div>
+
+            <!-- Pad 弹窗图：严格 16:9 -->
+            <div class="cms-field" style="margin-top:14px; padding-top:12px; border-top:1px solid #f3f4f6;">
+              <label>Pad 弹窗图片（必须 16:9 比例，≤ 2MB）</label>
+              <div class="banner-preview-box ratio-16-9">
+                <img id="preview-pad-popup" alt="Pad 弹窗图预览">
+                <div class="img-empty" id="pad-popup-empty">未上传<br>要求 16:9 比例（建议 1280×720px）</div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div id="pad-popup-dim" class="cms-hint" style="margin-top:0;">未上传</div>
+                <label class="btn btn-sm" style="flex-shrink:0;">
+                  上传 Pad 弹窗图
+                  <input type="file" accept="image/*" hidden data-entry-upload="padPopup">
+                </label>
+              </div>
             </div>
           </div>
         </div>
