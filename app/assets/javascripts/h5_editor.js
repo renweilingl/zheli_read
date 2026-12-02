@@ -407,7 +407,7 @@
     byId('label-top-banners').textContent =
       mode === 'phone' ? '顶部主视觉头图（必须宽 750px，≤ 2MB）' : 'Pad 首屏左侧海报（必须 750×780px，≤ 2MB，仅 1 张）';
     byId('label-detail-images').textContent =
-      mode === 'phone' ? '底部福利/规则详情图（必须宽 750px，≤ 2MB）' : '底部福利详情横图（必须宽 1600px，≤ 2MB）';
+      mode === 'phone' ? '底部福利/规则详情图（必须宽 750px，≤ 3MB）' : '底部福利详情横图（必须宽 1600px，≤ 3MB）';
 
     renderCmsSliceLists();
     renderPreview();
@@ -527,11 +527,16 @@
     });
   }
 
+  // 各图片位的体积上限（MB）：底部福利/规则详情图放宽到 3MB，其余仍为 2MB
+  var DEFAULT_UPLOAD_LIMIT_MB = 2;
+  var SLICE_UPLOAD_LIMIT_MB = { topBanners: 2, detailImages: 3 };
+
   // 先在本地校验尺寸再上传，避免把不合规图片传进 OSS
-  function handleImageFile(file, validate, callback) {
+  function handleImageFile(file, validate, callback, limitMb) {
+    var limit = limitMb || DEFAULT_UPLOAD_LIMIT_MB;
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      showToast('图片超过 2MB 限制，请压缩后上传');
+    if (file.size > limit * 1024 * 1024) {
+      showToast('图片超过 ' + limit + 'MB 限制，请压缩后上传');
       return;
     }
     readImageSize(file, function (size) {
@@ -585,7 +590,7 @@
       renderCmsSliceLists();
       renderPreview();
       showToast('图片上传成功');
-    });
+    }, SLICE_UPLOAD_LIMIT_MB[key]);
     input.value = '';
   }
 
