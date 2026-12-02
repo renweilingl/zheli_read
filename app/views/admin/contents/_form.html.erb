@@ -99,7 +99,7 @@
       <div class="layui-input-block">
         <div class="layui-upload">
           <button type="button" class="layui-btn layui-btn-normal" id="upload-banner">上传图标</button>
-          <span style="margin-left: 10px; color: #999; font-size: 12px;">支持 jpg、png、gif、webp、svg 格式，不超过 2MB</span>
+          <span style="margin-left: 10px; color: #999; font-size: 12px;">支持 jpg、png、webp、gif 格式，不超过 5MB（gif 不裁剪直接上传）</span>
           <div class="layui-upload-list" id="iconPreview" style="margin-top: 10px;">
             <img src="<%= @content.img_url.blank? ? '' : FileMap.new(@content.img_url, 'img').secrity_src %>" id="previewImg" style="width: 60px; height: 60px; object-fit: contain; display: <%= @content.img_url.blank? ?  'none' : 'block' %>;">
             <%= f.hidden_field :img_url, id: "iconInput" %>
@@ -364,7 +364,8 @@ document.addEventListener('mousemove', function(e) {
     // 转换为Blob并上传
     resultCanvas.toBlob(function(blob) {
       var formData = new FormData();
-      formData.append('file', blob, bannerFileName);
+      // 导出的是 PNG，文件名扩展名必须与之一致：服务端按 extname 定 OSS 对象名、按实际字节定 content-type
+      formData.append('file', blob, bannerFileName.replace(/\.[^.]+$/, '') + '.png');
 
       // 获取 CSRF token
       var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -391,7 +392,36 @@ document.addEventListener('mousemove', function(e) {
         layui.layer.msg('上传失败', {icon: 2});
         closeBannerCropModal();
       });
-    }, 'image/jpeg', 0.9);
+    }, 'image/png');
+  }
+
+  // GIF 等不走裁剪的图片：原文件直传。经过 canvas 会丢掉动画帧，只剩静态首帧
+  function uploadBannerFileDirectly(file) {
+    var formData = new FormData();
+    formData.append('file', file, file.name);
+
+    var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    fetch('<%= upload_img_files_path %>', {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(res) {
+      if (res.success) {
+        $('#iconInput').val(res.url);
+        $('#previewImg').attr('src', res.preivew_url).show();
+        layui.layer.msg('图片上传成功');
+      } else {
+        layui.layer.msg(res.message || '上传失败', {icon: 2});
+      }
+    })
+    .catch(function(err) {
+      layui.layer.msg('上传失败', {icon: 2});
+    });
   }
 
     layui.use(['form', 'layer', 'upload'], function(){
@@ -424,6 +454,16 @@ document.addEventListener('mousemove', function(e) {
           input.onchange = function(e) {
           var file = e.target.files[0];
           if (!file) return;
+
+            // GIF 不进裁剪弹窗，直接上传原文件（裁剪会把动图压成静态图）
+            if (file.type === 'image/gif') {
+              if (file.size > 5 * 1024 * 1024) {
+                layer.msg('文件大小不能超过 5MB', {icon: 2});
+                return;
+              }
+              uploadBannerFileDirectly(file);
+              return;
+            }
 
             var allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
             if (!allowedTypes.includes(file.type)) {

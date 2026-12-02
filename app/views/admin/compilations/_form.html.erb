@@ -446,7 +446,8 @@
     // 转换为Blob并上传
     resultCanvas.toBlob(function(blob) {
       var formData = new FormData();
-      formData.append('file', blob, bannerFileName);
+      // 导出的是 PNG，文件名扩展名必须与之一致：服务端按 extname 定 OSS 对象名、按实际字节定 content-type
+      formData.append('file', blob, bannerFileName.replace(/\.[^.]+$/, '') + '.png');
 
       var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
@@ -475,7 +476,7 @@
         layui.layer.msg('上传失败', {icon: 2});
         closeBannerCropModal();
       });
-    }, 'image/jpeg', 0.9);
+    }, 'image/png');
   }
 
   layui.use(['form', 'upload', 'layer'], function(){
