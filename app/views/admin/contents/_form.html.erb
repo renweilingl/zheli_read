@@ -381,7 +381,6 @@ document.addEventListener('mousemove', function(e) {
         if (res.success) {
           $('#iconInput').val(res.url);
           $('#previewImg').attr('src', res.preivew_url).show();
-          //document.getElementById('upload-banner').style.display = 'none';
           layui.layer.msg('Banner裁剪上传成功');
         } else {
           layui.layer.msg(res.message || '上传失败', {icon: 2});
