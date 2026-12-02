@@ -165,6 +165,25 @@
               </div>
             </div>
           </div>
+
+          <div class="cms-card">
+            <div class="cms-card-header"><span class="cms-card-title">我的-banner图片</span></div>
+            <div class="cms-field">
+              <label>我的页 Banner 图（不限尺寸，≤ 2MB）</label>
+              <div class="banner-preview-box">
+                <img id="preview-my-banner" alt="我的-banner 缩略图">
+                <div class="img-empty" id="my-banner-empty">未上传</div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div id="my-banner-url" class="cms-hint" style="margin-top:0; word-break:break-all;">未上传</div>
+                <label class="btn btn-sm" style="flex-shrink:0;">
+                  上传图片
+                  <input type="file" accept="image/*" hidden id="my-banner-file">
+                </label>
+              </div>
+              <div class="cms-hint">链接存到 h5_contents 的 my.banner，不参与右侧设备预览</div>
+            </div>
+          </div>
         </div>
 
         <!-- Tab 2: 页面与切图 -->

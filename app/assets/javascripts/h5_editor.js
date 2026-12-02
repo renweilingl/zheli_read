@@ -139,6 +139,8 @@
         padPopup: { url: '', name: '', width: 0, height: 0 },
         bottomText: ''
       },
+      // 「我的-banner图片」只存链接字符串，不参与设备预览
+      my: { banner: '' },
       danmaku: {
         enabled: true,
         isRandom: true,
@@ -314,6 +316,7 @@
       setEntryPreview(rule.img, rule.empty, rule.dim, info, entryDimText(rule, info));
     });
     byId('cfg-bottom-text').value = CONFIG.appEntries.bottomText;
+    syncMyBanner();
 
     byId('cfg-phone-hero-color-enabled').checked = CONFIG.theme.phoneHeroColorEnabled;
     byId('cfg-pad-hero-color-enabled').checked = CONFIG.theme.padHeroColorEnabled;
@@ -562,6 +565,24 @@
       renderPreview();
     });
     input.value = '';
+  }
+
+  // 「我的-banner图片」：只把链接存进 my.banner，不校验尺寸，也不进设备预览
+  function handleMyBannerUpload(input) {
+    handleImageFile(input.files[0], function () { return ''; }, function (info) {
+      CONFIG.my.banner = info.url;
+      showToast('我的-banner 上传成功');
+      syncMyBanner();
+    });
+    input.value = '';
+  }
+
+  function syncMyBanner() {
+    var url = CONFIG.my.banner || '';
+    byId('preview-my-banner').style.display = url ? '' : 'none';
+    byId('preview-my-banner').src = url;
+    byId('my-banner-empty').style.display = url ? 'none' : '';
+    byId('my-banner-url').textContent = url || '未上传';
   }
 
   function handleSliceUpload(key, input) {
@@ -832,6 +853,7 @@
       schedule: clone(CONFIG.schedule),
       theme: clone(CONFIG.theme),
       appEntries: clone(CONFIG.appEntries),
+      my: clone(CONFIG.my),
       danmaku: {
         enabled: CONFIG.danmaku.enabled && CONFIG.danmaku.items.length > 0,
         isRandom: CONFIG.danmaku.isRandom,
@@ -990,6 +1012,7 @@
       if (el.id === 'cfg-left-pkg') { onSelectPackage('left', el.value); return; }
       if (el.id === 'cfg-right-pkg') { onSelectPackage('right', el.value); return; }
       if (el.getAttribute('data-entry-upload')) { handleEntryImgUpload(el.getAttribute('data-entry-upload'), el); return; }
+      if (el.id === 'my-banner-file') { handleMyBannerUpload(el); return; }
       if (el.getAttribute('data-slice-upload')) { handleSliceUpload(el.getAttribute('data-slice-upload'), el); return; }
       if (el.id === 'danmaku-txt') { handleDanmakuTxtUpload(el); }
     });
