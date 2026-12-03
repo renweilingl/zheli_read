@@ -73,7 +73,8 @@ class Operator::AppUsersController < ApplicationController
       @end_date = params[:end_date]
     end
     cond[:created_at_gteq] = @start_date
-    cond[:created_at_lteq] = @end_date
+    # 日期选择器只给到天，lteq 会被当成当天 00:00:00，导致 end_date 当天的数据查不到
+    cond[:created_at_lteq] = "#{@end_date} 23:59:59"
 
     @q = AppUser.includes(:orders).ransack(cond)
     @app_users = @q.result
