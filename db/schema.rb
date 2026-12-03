@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_01_084105) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_082136) do
   create_table "activities", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "content"
     t.datetime "start_date"
@@ -431,6 +431,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_01_084105) do
     t.string "channel", limit: 32, comment: "支付渠道（继承自用户）"
     t.bigint "package_id"
     t.bigint "activity_id", comment: "活动ID（来自哪个活动页面的下单）"
+    t.boolean "refund_state", default: false
+    t.string "refund_user"
+    t.datetime "refund_at"
     t.index ["activity_id"], name: "index_orders_on_activity_id"
     t.index ["app_user_id"], name: "index_orders_on_user_id"
     t.index ["membership_id"], name: "index_orders_on_membership_id"
