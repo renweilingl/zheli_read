@@ -40,7 +40,7 @@ class ActivitiesController < ApplicationController
   end
 
   def destroy
-    @activity.destroy
+    #@activity.destroy
     redirect_to :activities, notice: '删除成功。'
   end
 
