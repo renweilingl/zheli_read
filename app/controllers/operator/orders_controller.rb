@@ -50,7 +50,8 @@ class Operator::OrdersController < ApplicationController
       return render json: { success: false, errors: errors }, status: :unprocessable_entity
     end
 
-    if @order.update(status: :refunded, refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
+    #if @order.update(status: :refunded, refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
+    if @order.update(refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
       Rails.logger.info("[Order] ##{@order.order_no} refund by #{current_user&.name}, amount=#{amount}, deduct_days=#{days}")
       render json: { success: true, message: "退款成功" }
     else
