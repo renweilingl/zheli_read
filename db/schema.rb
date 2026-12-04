@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_082136) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_032758) do
   create_table "activities", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "content"
     t.datetime "start_date"
@@ -434,6 +434,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_082136) do
     t.boolean "refund_state", default: false
     t.string "refund_user"
     t.datetime "refund_at"
+    t.float "refund_amount", default: 0.0
     t.index ["activity_id"], name: "index_orders_on_activity_id"
     t.index ["app_user_id"], name: "index_orders_on_user_id"
     t.index ["membership_id"], name: "index_orders_on_membership_id"
