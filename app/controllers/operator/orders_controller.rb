@@ -53,11 +53,18 @@ class Operator::OrdersController < ApplicationController
     #if @order.update(status: :refunded, refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
     if @order.update(refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
       if Rails.env.production?
-        url = "https://api.zheliyuedu.cn/api/memberships/refund"
-        data = {uuid: @order.app_user.uuid, order_no: @order.order_no, refund_amount: amount, deduct_days: days}
-        res = HTTParty.post(url, body: data.to_json, headers: {'Content-Type' => 'application/json'}).body
+        begin
+          url = "https://api.zheliyuedu.cn/api/memberships/refund"
+          data = {uuid: @order.app_user.uuid, order_no: @order.order_no, refund_amount: amount, deduct_days: days}
+          res = HTTParty.post(url, body: data.to_json, headers: {'Content-Type' => 'application/json'})
 
-        Rails.logger.info("[Order] ##{@order.order_no} refund by #{current_user&.name}, amount=#{amount}, deduct_days=#{days},res: #{res}")
+          Rails.logger.info("[Order] ##{@order.order_no} refund by #{current_user&.name}, amount=#{amount}, deduct_days=#{days}, status=#{res.code}, body=#{res.body.to_s.force_encoding('UTF-8')}")
+          render json: { success: true, message: "退款成功" }
+        rescue => e
+          Rails.logger.error("[Order] ##{@order.order_no} refund API error: #{e.message}")
+          render json: { success: true, message: "退款已记录，但通知支付系统失败，请稍后确认" }
+        end
+      else
         render json: { success: true, message: "退款成功" }
       end
     else
