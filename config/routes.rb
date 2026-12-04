@@ -128,6 +128,7 @@ Rails.application.routes.draw do
     resources :packages
     resources :orders, only: [:index] do
       get 'export', on: :collection, :defaults => {:format => 'xls'}
+      post 'refund', on: :member
     end
     resources :app_users, only: [:index] do
       get 'new_gift_vip', on: :member

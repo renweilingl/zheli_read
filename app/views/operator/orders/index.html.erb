@@ -54,6 +54,7 @@
           <th>状态</th>
           <th>注册时间</th>
           <th>支付时间</th>
+          <th width="100" style="text-align:center;">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -68,6 +69,14 @@
             <td><%= order.hum_status %></td>
             <td><%= order.app_user.created_at.strftime("%Y-%m-%d %H:%M:%S") %></td>
             <td><%= order.created_at.strftime('%Y-%m-%d %H:%M:%S') %></td>
+            <td style="text-align:center;">
+              <% if order.paid? %>
+                <a href="javascript:void(0);" class="layui-btn layui-btn-sm layui-btn-danger refund-btn"
+                   data-url="<%= refund_operator_order_path(order) %>"
+                   data-order-no="<%= order.order_no %>"
+                   data-amount="<%= order.amount.round(2) %>">退款</a>
+              <% end %>
+            </td>
           </tr>
         <% end %>
       </tbody>
@@ -76,6 +85,36 @@
     <% if @orders.total_pages > 1 %>
       <div id="pagination" style="margin-top: 20px; text-align: center;"></div>
     <% end %>
+  </div>
+</div>
+
+<!-- 退款弹层模板：layer.open 会克隆这段 HTML，所以用 class 而不是 id 取值 -->
+<div id="refund-form-tpl" style="display:none;">
+  <div class="layui-form" style="padding: 20px 24px 0 0;">
+    <div class="layui-form-item">
+      <label class="layui-form-label">订单号</label>
+      <div class="layui-input-block">
+        <input type="text" class="layui-input js-refund-order-no" disabled>
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <label class="layui-form-label">订单金额</label>
+      <div class="layui-input-block">
+        <input type="text" class="layui-input js-refund-order-amount" disabled>
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <label class="layui-form-label">退款金额</label>
+      <div class="layui-input-block">
+        <input type="number" step="0.01" min="0.01" class="layui-input js-refund-amount" placeholder="不能大于订单金额" autocomplete="off">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <label class="layui-form-label">减扣天数</label>
+      <div class="layui-input-block">
+        <input type="number" step="1" min="1" class="layui-input js-refund-days" placeholder="需要减扣的会员天数" autocomplete="off">
+      </div>
+    </div>
   </div>
 </div>
 
@@ -99,6 +138,68 @@
     var laypage = layui.laypage,
         form = layui.form,
         layer = layui.layer;
+
+    $(document).on("click", "a.refund-btn", function() {
+      var $btn = $(this);
+      var url = $btn.data("url");
+      var orderAmount = parseFloat($btn.data("amount"));
+
+      var $tpl = $("#refund-form-tpl");
+
+      layer.open({
+        type: 1,
+        title: "订单退款",
+        area: ["500px", "auto"],
+        content: $tpl.html(),
+        btn: ["确定退款", "取消"],
+        // layer 克隆的是模板的 HTML，输入框取值只能用 .val()，所以回填放在弹层渲染后
+        success: function(layero) {
+          layero.find(".js-refund-order-no").val($btn.data("order-no"));
+          layero.find(".js-refund-order-amount").val(orderAmount.toFixed(2));
+        },
+        yes: function(index, layero) {
+          var amountStr = $.trim(layero.find(".js-refund-amount").val());
+          var daysStr = $.trim(layero.find(".js-refund-days").val());
+
+          if (!/^\d+(\.\d{1,2})?$/.test(amountStr) || parseFloat(amountStr) <= 0) {
+            layer.msg("请输入正确的退款金额", { icon: 2 });
+            return;
+          }
+          if (parseFloat(amountStr) > orderAmount) {
+            layer.msg("退款金额不能大于订单金额 " + orderAmount.toFixed(2) + " 元", { icon: 2 });
+            return;
+          }
+          if (!/^\d+$/.test(daysStr) || parseInt(daysStr, 10) <= 0) {
+            layer.msg("请输入正确的减扣天数", { icon: 2 });
+            return;
+          }
+
+          var loading = layer.load(2);
+          $.ajax({
+            url: url,
+            type: "POST",
+            dataType: "json",
+            data: { refund_amount: amountStr, deduct_days: daysStr },
+            success: function(res) {
+              layer.close(loading);
+              if (res.success) {
+                layer.close(index);
+                layer.msg(res.message || "退款成功", { icon: 1 }, function() {
+                  window.location.reload();
+                });
+              } else {
+                layer.msg(res.errors ? res.errors.join("，") : "退款失败", { icon: 2 });
+              }
+            },
+            error: function(xhr) {
+              layer.close(loading);
+              var res = xhr.responseJSON;
+              layer.msg(res && res.errors ? res.errors.join("，") : "退款失败", { icon: 2 });
+            }
+          });
+        }
+      });
+    });
 
     <% if @orders.total_pages > 1 %>
     laypage.render({

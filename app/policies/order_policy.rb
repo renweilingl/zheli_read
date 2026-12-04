@@ -22,7 +22,11 @@ class OrderPolicy < ApplicationPolicy
   def destroy?
     user.operator? || user.super_admin?
   end
-  
+
+  def refund?
+    user.operator? || user.super_admin?
+  end
+
   class Scope < Scope
     def resolve
       scope.all

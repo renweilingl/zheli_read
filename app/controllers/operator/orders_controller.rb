@@ -21,6 +21,43 @@ class Operator::OrdersController < ApplicationController
     end
   end
 
+  # 订单退款：不调用真实退款渠道，只记录退款状态并把订单置为已退款
+  def refund
+    authorize Order
+
+    @order = Order.find_by(id: params[:id])
+    if @order.nil?
+      return render json: { success: false, errors: ["订单不存在"] }, status: :not_found
+    end
+
+    unless @order.paid?
+      return render json: { success: false, errors: ["只有已支付的订单才能退款"] }, status: :unprocessable_entity
+    end
+
+    amount_str = params[:refund_amount].to_s.strip
+    days_str = params[:deduct_days].to_s.strip
+    amount = amount_str.match?(/\A\d+(\.\d{1,2})?\z/) ? BigDecimal(amount_str) : nil
+    days = days_str.match?(/\A\d+\z/) ? days_str.to_i : nil
+
+    errors = []
+    errors << "请输入正确的退款金额（最多两位小数）" if amount.nil?
+    errors << "退款金额必须大于 0" if amount && amount <= 0
+    errors << "退款金额不能大于订单金额 #{@order.amount.round(2)} 元" if amount && amount > @order.amount
+    errors << "请输入正确的减扣天数（正整数）" if days.nil?
+    errors << "减扣天数必须大于 0" if days && days <= 0
+
+    if errors.any?
+      return render json: { success: false, errors: errors }, status: :unprocessable_entity
+    end
+
+    if @order.update(status: :refunded, refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
+      Rails.logger.info("[Order] ##{@order.order_no} refund by #{current_user&.name}, amount=#{amount}, deduct_days=#{days}")
+      render json: { success: true, message: "退款成功" }
+    else
+      render json: { success: false, errors: @order.errors.full_messages }, status: :unprocessable_entity
+    end
+  end
+
   private
   def xls_content_for(items)
     xls_report = StringIO.new
