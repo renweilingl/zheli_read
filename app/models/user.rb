@@ -33,6 +33,10 @@ class User < ApplicationRecord
     role == 'operator'
   end
 
+  def finance?
+    role == 'finance'
+  end
+
   # 获取角色显示名称
   def role_name
     ROLE_NAMES[role.to_sym] || role

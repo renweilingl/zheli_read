@@ -24,7 +24,7 @@ class OrderPolicy < ApplicationPolicy
   end
 
   def refund?
-    user.operator? || user.super_admin?
+    user.finance? || user.super_admin?
   end
 
   class Scope < Scope
