@@ -7,7 +7,7 @@ class Operator::OrdersController < ApplicationController
 
     @per_page = params[:per_page] || 20
 
-    @orders = @orders.paginate(page: params[:page], per_page: @per_page)
+    @orders = @orders.paginate(page: params[:page], per_page: @per_page).order("id desc")
   end
 
   def export

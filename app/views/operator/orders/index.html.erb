@@ -11,7 +11,7 @@
     <div class="layui-row">
       <%= search_form_for(@q, url: :operator_orders, :html => {class: :'layui-form layui-col-md12'}) do |f| %>
         <div class="layui-input-inline">
-          <%= f.text_field :app_user_id_eq, class: :'layui-input', placeholder: "用户ID" %>
+          <%= f.text_field :app_user_phone_eq, class: :'layui-input', placeholder: "用户手机" %>
         </div>
         <div class="layui-input-inline">
           <%= f.text_field :channel_eq, class: :'layui-input', placeholder: "渠道" %>
@@ -46,6 +46,7 @@
       <thead>
         <tr>
           <th>用户ID</th>
+          <th>用户手机</th>
           <th>渠道</th>
           <th>套餐包</th>
           <th>订单号</th>
@@ -61,6 +62,7 @@
         <% @orders.each do |order| %>
           <tr>
             <td><%= order.app_user_id %></td>
+            <td><%= order.app_user.phone %></td>
             <td><%= order.channel %></td>
             <td><%= order.package&.name %></td>
             <td><%= order.order_no %></td>

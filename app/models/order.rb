@@ -121,4 +121,9 @@ class Order < ApplicationRecord
   def self.ransackable_attributes(auth_object = nil)
     ["amount", "channel", "created_at", "id", "id_value", "membership_id", "order_no", "paid_at", "payment_method", "status", "updated_at", "app_user_id"]
   end
+
+  # 订单页按用户手机搜索（app_user_phone_eq）需要跨关联查询，关联必须单独允许
+  def self.ransackable_associations(auth_object = nil)
+    ["app_user"]
+  end
 end
