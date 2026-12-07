@@ -1,6 +1,6 @@
 class OrderPolicy < ApplicationPolicy
   def index?
-    user.operator? || user.super_admin?
+    user.operator? || user.super_admin? || user.finance?
   end
   
   def new?
@@ -8,7 +8,7 @@ class OrderPolicy < ApplicationPolicy
   end
   
   def create?
-    user.operator? || user.super_admin?
+    user.operator? || user.super_admin? || user.finance?
   end
   
   def edit?
@@ -16,15 +16,15 @@ class OrderPolicy < ApplicationPolicy
   end
   
   def update?
-    user.operator? || user.super_admin?
+    user.operator? || user.super_admin? || user.finance?
   end
   
   def destroy?
-    user.operator? || user.super_admin?
+    user.operator? || user.super_admin? || user.finance?
   end
 
   def refund?
-    user.finance? || user.super_admin?
+    user.finance? || user.super_admin? || user.operator?
   end
 
   class Scope < Scope
