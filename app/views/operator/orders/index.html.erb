@@ -74,11 +74,13 @@
             <td><%= order.app_user.created_at.strftime("%Y-%m-%d %H:%M:%S") %></td>
             <td><%= order.created_at.strftime('%Y-%m-%d %H:%M:%S') %></td>
             <td style="text-align:center;">
-              <% if order.paid? %>
-                <a href="javascript:void(0);" class="layui-btn layui-btn-sm layui-btn-danger refund-btn"
-                   data-url="<%= refund_operator_order_path(order) %>"
-                   data-order-no="<%= order.order_no %>"
-                   data-amount="<%= order.amount.round(2) %>">退款</a>
+              <% if current_user.finance? || current_user.operator?  || current_user.super_admin? %>
+                <% if order.paid? %>
+                  <a href="javascript:void(0);" class="layui-btn layui-btn-sm layui-btn-danger refund-btn"
+                     data-url="<%= refund_operator_order_path(order) %>"
+                     data-order-no="<%= order.order_no %>"
+                     data-amount="<%= order.amount.round(2) %>">退款</a>
+                <% end %>
               <% end %>
             </td>
           </tr>
