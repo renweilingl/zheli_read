@@ -51,7 +51,7 @@ class Operator::OrdersController < ApplicationController
     end
 
     #if @order.update(status: :refunded, refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
-    if @order.update(refund_state: true, refund_user: current_user&.name, refund_at: Time.current)
+    if @order.update(refund_state: true, refund_user: current_user&.name, refund_at: Time.current, refund_amount: amount)
       if Rails.env.production?
         begin
           url = "https://api.zheliyuedu.cn/api/memberships/refund"
