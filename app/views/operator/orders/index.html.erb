@@ -51,6 +51,7 @@
           <th>套餐包</th>
           <th>订单号</th>
           <th>金额</th>
+          <th>退款金额</th>
           <th>支付方式</th>
           <th>状态</th>
           <th>注册时间</th>
@@ -67,6 +68,7 @@
             <td><%= order.package&.name %></td>
             <td><%= order.order_no %></td>
             <td><%= order.amount.round(2) %></td>
+            <td><%= order.refund_amount.round(2) %></td>
             <td><%= order.payment_method %></td>
             <td><%= order.hum_status %></td>
             <td><%= order.app_user.created_at.strftime("%Y-%m-%d %H:%M:%S") %></td>
