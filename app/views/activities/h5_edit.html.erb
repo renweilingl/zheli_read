@@ -270,6 +270,10 @@
                 <select id="cfg-<%= side %>-pkg"></select>
                 <div id="cfg-<%= side %>-pkg-info" class="cms-hint"></div>
               </div>
+              <div class="cms-field">
+                <label>相同用户可购买几次（0 表示不限）</label>
+                <input type="number" id="cfg-<%= side %>-purchase-limit" min="0" step="1" placeholder="0" data-card-side-input="<%= side %>" data-card-purchase-limit="maxPurchaseCount">
+              </div>
               <div class="cms-row" style="margin-bottom:10px;">
                 <div class="cms-field" style="margin-bottom:0;">
                   <label>额外赠送天数（0 为不赠送）</label>

@@ -107,6 +107,7 @@
       btnText: pkg.title ? '立即开通' : '',
       bonusDays: 0,
       bonusAlias: '',
+      maxPurchaseCount: 0,
       promoTip: '',
       highlights: [
         { main: '', sub: '' },
@@ -452,6 +453,7 @@
       : (card.packageId ? '已绑定的套餐 ID ' + card.packageId + ' 不在当前可选套餐列表中' : '未绑定套餐，价格与文案需手动填写');
     byId('cfg-' + side + '-bonus').value = card.bonusDays || 0;
     byId('cfg-' + side + '-bonus-alias').value = card.bonusAlias || '';
+    byId('cfg-' + side + '-purchase-limit').value = card.maxPurchaseCount || 0;
     byId('cfg-' + side + '-tab').value = card.tabLabel;
     byId('cfg-' + side + '-badge').value = card.badge;
     byId('cfg-' + side + '-title').value = card.title;
@@ -478,6 +480,10 @@
   function updateCardBonusDays(side, value) {
     CONFIG.packageModule.cards[side].bonusDays = Math.max(0, parseInt(value, 10) || 0);
     renderPreview();
+  }
+
+  function updateCardPurchaseLimit(side, value) {
+    CONFIG.packageModule.cards[side].maxPurchaseCount = Math.max(0, parseInt(value, 10) || 0);
   }
 
   // 有别名展示别名，没有就展示天数；0 天视为不赠送
@@ -1033,6 +1039,10 @@
       }
       if (el.hasAttribute('data-card-bonus')) {
         updateCardBonusDays(el.getAttribute('data-card-side-input'), el.value);
+        return;
+      }
+      if (el.hasAttribute('data-card-purchase-limit')) {
+        updateCardPurchaseLimit(el.getAttribute('data-card-side-input'), el.value);
         return;
       }
       var cardField = el.getAttribute('data-card-field');
