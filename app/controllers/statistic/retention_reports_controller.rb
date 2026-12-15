@@ -69,18 +69,18 @@ class Statistic::RetentionReportsController < ApplicationController
     @end_date = Time.now.to_date
 
     if params[:start_date].present?
-      @start_date = params[:start_date]
+      @start_date = Date.parse(params[:start_date])
     end
     if params[:end_date].present?
-      @end_date = params[:end_date]
+      @end_date = Date.parse(params[:end_date])
     end
 
-    # 获取日期范围内每天的注册用户及其留存情况
-    user_ids_by_date = AppUser.where("DATE(created_at) BETWEEN ? AND ?", @start_date, @end_date)
-                              .group("DATE(created_at)")
-                              .pluck("DATE(created_at)")
+    # 获取日期范围内每天的注册用户
+    users_by_reg_date = AppUser.where("DATE(created_at) BETWEEN ? AND ?", @start_date, @end_date)
+                               .group("DATE(created_at)")
+                               .count
 
-    # 预加载所有用户的阅读记录
+    # 预加载所有相关用户的阅读记录
     reading_dates = UserReadingDailyStats.where(stat_date: (@start_date - 30.days).to_s..(@end_date + 30.days).to_s)
                                          .pluck(:app_user_id, :stat_date)
 
@@ -88,10 +88,9 @@ class Statistic::RetentionReportsController < ApplicationController
       hash[uid] << Date.parse(date)
     end
 
-    @retention_data = user_ids_by_date.map do |reg_date|
+    @retention_data = users_by_reg_date.map do |reg_date, reg_count|
       reg_date_str = reg_date.to_s
       users = AppUser.where("DATE(created_at) = ?", reg_date).pluck(:id)
-      reg_count = users.size
 
       day1 = users.count { |uid| reading_by_user[uid].include?(Date.parse(reg_date_str) + 1) }
       day7 = users.count { |uid| (1..7).any? { |d| reading_by_user[uid].include?(Date.parse(reg_date_str) + d) } }
