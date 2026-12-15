@@ -41,6 +41,30 @@ Rails.application.routes.draw do
     resources :user_analytics_daily_reports, only: [:index] do
       get 'export', on: :collection, :defaults => {:format => 'xls'}
     end
+
+    resources :revenue_reports, only: [:index] do
+      get 'export', on: :collection, :defaults => {:format => 'xls'}
+    end
+
+    resources :reading_reports, only: [:index] do
+      get 'export', on: :collection, :defaults => {:format => 'xls'}
+    end
+
+    resources :content_reports, only: [:index] do
+      get 'export', on: :collection, :defaults => {:format => 'xls'}
+    end
+
+    resources :book_rankings, only: [:index] do
+      get 'export', on: :collection, :defaults => {:format => 'xls'}
+    end
+
+    resources :activity_funnel_reports, only: [:index] do
+      get 'export', on: :collection, :defaults => {:format => 'xls'}
+    end
+
+    resources :retention_reports, only: [:index] do
+      get 'export', on: :collection, :defaults => {:format => 'xls'}
+    end
   end
 
   # Admin routes

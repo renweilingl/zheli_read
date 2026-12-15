@@ -1,0 +1,51 @@
+<div class="layui-tab">
+  <div class="x-nav">
+    <span class="layui-breadcrumb">
+      <a href="">统计报表</a>
+      <a><cite>图书排行</cite></a>
+    </span>
+    <%= render 'common/user_info' %>
+  </div>
+
+  <div class="x-body">
+    <div class="layui-row" style="margin-bottom: 10px;">
+      <a href="javascript:void(0);" class='layui-btn layui-btn-primary' id="export-data" style="float: right;">导出</a>
+    </div>
+
+    <table class="layui-table" id="main-table"></table>
+  </div>
+</div>
+
+<script>
+    $(document).on("click", "a#export-data", function() {
+        window.location.href = "/statistic/book_rankings/export";
+    })
+    layui.use(['table'],function(){
+        var table = layui.table;
+        table.render({
+            elem: '#main-table',
+            url: '/statistic/book_rankings',
+            page: {
+                layout: ['count', 'prev', 'page', 'next', 'limit', 'skip'],
+                limit: 50,
+                groups: 10,
+                theme: '#1E9FFF',
+                first: '首页',
+                last: '尾页',
+                prev: '上一页',
+                next: '下一页'
+            },
+            cols: [[
+                {field: 'book_name', title: '书名'},
+                {field: 'category', title: '分类'},
+                {field: 'total_readers', title: '总阅读人数'},
+                {field: 'total_reads', title: '总阅读次数'},
+                {field: 'total_duration_min', title: '总时长(分钟)'},
+                {field: 'completion_rate', title: '完读率'},
+                {field: 'weekly_readers', title: '近7天阅读人数'},
+                {field: 'weekly_reads', title: '近7天阅读次数'},
+                {field: 'monthly_readers', title: '近30天阅读人数'},
+            ]],
+        });
+    })
+</script>
