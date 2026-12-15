@@ -22,7 +22,7 @@ class Statistic::ReadingReportsController < ApplicationController
           avg_duration_min: (r.avg_duration.to_f / 60).round(1),
           total_books: r.total_books,
           completed_books: r.completed_books,
-          avg_completion_rate: r.avg_completion_rate ? "#{(r.avg_completion_rate.to_f * 100).round(1)}%" : "0%"
+          avg_completion_rate: r.avg_completion_rate ? "#{r.avg_completion_rate.to_f.round(1)}%" : "0%"
         }
       }
       render json: {data: items, code: 0, count: @resource.group("stat_date").count}
@@ -62,7 +62,7 @@ class Statistic::ReadingReportsController < ApplicationController
       "AVG(avg_duration_seconds) as avg_duration",
       "AVG(completion_rate) as avg_completion_rate"
     ).order("stat_date desc").each do |r|
-      sheet1.row(idx).concat [r.stat_date, r.reader_count, r.total_sessions, (r.total_duration.to_f / 60).round(1), (r.avg_duration.to_f / 60).round(1), r.total_books, r.completed_books, "#{(r.avg_completion_rate.to_f * 100).round(1)}%"]
+      sheet1.row(idx).concat [r.stat_date, r.reader_count, r.total_sessions, (r.total_duration.to_f / 60).round(1), (r.avg_duration.to_f / 60).round(1), r.total_books, r.completed_books, "#{r.avg_completion_rate.to_f.round(1)}%"]
       idx += 1
     end
 

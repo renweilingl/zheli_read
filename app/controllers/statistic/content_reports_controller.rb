@@ -25,7 +25,7 @@ class Statistic::ContentReportsController < ApplicationController
           read_users: r.read_users,
           play_users: r.play_users,
           completed_users: r.completed_users,
-          completion_rate: r.avg_completion_rate ? "#{(r.avg_completion_rate.to_f * 100).round(1)}%" : "0%"
+          completion_rate: r.avg_completion_rate ? "#{r.avg_completion_rate.to_f.round(1)}%" : "0%"
         }
       }
       render json: {data: items, code: 0, count: @resource.group("stat_date", "content_type").count}
@@ -66,7 +66,7 @@ class Statistic::ContentReportsController < ApplicationController
       "SUM(completed_users_count) as completed_users",
       "AVG(completion_rate) as avg_completion_rate"
     ).group("stat_date", "content_type").order("stat_date desc").each do |r|
-      sheet1.row(idx).concat [r.stat_date, r.content_type, r.total_clicks, r.total_reads, r.total_plays, r.total_completed, r.read_users, r.play_users, r.completed_users, "#{(r.avg_completion_rate.to_f * 100).round(1)}%"]
+      sheet1.row(idx).concat [r.stat_date, r.content_type, r.total_clicks, r.total_reads, r.total_plays, r.total_completed, r.read_users, r.play_users, r.completed_users, "#{r.avg_completion_rate.to_f.round(1)}%"]
       idx += 1
     end
 
@@ -85,6 +85,6 @@ class Statistic::ContentReportsController < ApplicationController
       @end_date = params[:end_date]
     end
 
-    @resource = DailyContentStat.where(stat_date: @start_date.to_s..@end_date.to_s)
+    @resource = DailyContentStat.where(stat_date: @start_date.to_s..@end_date.to_s).where.not(content_type: nil)
   end
 end

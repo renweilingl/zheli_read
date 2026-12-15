@@ -11,7 +11,7 @@ class Statistic::BookRankingsController < ApplicationController
           total_readers: bs.total_readers,
           total_reads: bs.total_reads,
           total_duration_min: (bs.total_duration_seconds / 60.0).round(1),
-          completion_rate: "#{(bs.completion_rate.to_f * 100).round(1)}%",
+          completion_rate: "#{bs.completion_rate.to_f.round(1)}%",
           weekly_readers: bs.weekly_readers,
           weekly_reads: bs.weekly_reads,
           monthly_readers: bs.monthly_readers
@@ -45,7 +45,7 @@ class Statistic::BookRankingsController < ApplicationController
 
     idx = 1
     @resource.includes(:book).order(weekly_readers: :desc).each do |bs|
-      sheet1.row(idx).concat [bs.book&.name || "未知图书(#{bs.book_id})", bs.book&.category&.name || "-", bs.total_readers, bs.total_reads, (bs.total_duration_seconds / 60.0).round(1), "#{(bs.completion_rate.to_f * 100).round(1)}%", bs.weekly_readers, bs.weekly_reads, bs.monthly_readers]
+      sheet1.row(idx).concat [bs.book&.name || "未知图书(#{bs.book_id})", bs.book&.category&.name || "-", bs.total_readers, bs.total_reads, (bs.total_duration_seconds / 60.0).round(1), "#{bs.completion_rate.to_f.round(1)}%", bs.weekly_readers, bs.weekly_reads, bs.monthly_readers]
       idx += 1
     end
 
