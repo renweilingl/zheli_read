@@ -4,7 +4,10 @@ class Statistic::RetentionReportsController < ApplicationController
 
   def index
     if request.xhr?
-      items = @retention_data.paginate(page: params[:page], per_page: params[:limit]).map { |r|
+      page = (params[:page] || 1).to_i
+      per_page = (params[:limit] || 30).to_i
+      offset = (page - 1) * per_page
+      items = @retention_data[offset, per_page].map { |r|
         reg = r["registered"]
         r1 = r["day1_retained"]
         r7 = r["day7_retained"]
@@ -19,7 +22,7 @@ class Statistic::RetentionReportsController < ApplicationController
           day30_retained: r30,
           day30_rate: reg > 0 ? "#{(r30.to_f / reg * 100).round(1)}%" : "-"
         }
-      }
+      } || []
       render json: {data: items, code: 0, count: @retention_data.size}
     end
   end
