@@ -78,18 +78,32 @@ class Statistic::RetentionReportsController < ApplicationController
       @end_date = Date.parse(params[:end_date])
     end
 
-    # 获取日期范围内每天的注册用户
-    @retention_data = AppUser.where("DATE(created_at) BETWEEN ? AND ?", @start_date, @end_date)
-                             .group("DATE(created_at)")
-                             .count
-                             .map { |reg_date, reg_count|
+    # 获取每日注册用户数和留存数
+    retention_sql = <<-SQL
+      SELECT
+        DATE(u.created_at) as reg_date,
+        COUNT(DISTINCT u.id) as registered,
+        COUNT(DISTINCT CASE WHEN DATEDIFF(s.stat_date, DATE(u.created_at)) = 1 THEN u.id END) as day1_retained,
+        COUNT(DISTINCT CASE WHEN DATEDIFF(s.stat_date, DATE(u.created_at)) BETWEEN 1 AND 7 THEN u.id END) as day7_retained,
+        COUNT(DISTINCT CASE WHEN DATEDIFF(s.stat_date, DATE(u.created_at)) BETWEEN 1 AND 30 THEN u.id END) as day30_retained
+      FROM app_users u
+      LEFT JOIN user_reading_daily_stats s ON s.app_user_id = u.id
+        AND s.stat_date BETWEEN DATE_SUB(DATE(u.created_at), INTERVAL 1 DAY) AND DATE_ADD(DATE(u.created_at), INTERVAL 31 DAY)
+      WHERE DATE(u.created_at) BETWEEN ? AND ?
+      GROUP BY DATE(u.created_at)
+      ORDER BY DATE(u.created_at) DESC
+    SQL
+
+    @retention_data = ActiveRecord::Base.connection.select_all(
+      ActiveRecord::Base.sanitize_sql([retention_sql, @start_date, @end_date])
+    ).map do |row|
       {
-        "reg_date" => reg_date.to_s,
-        "registered" => reg_count,
-        "day1_retained" => 0,
-        "day7_retained" => 0,
-        "day30_retained" => 0
+        "reg_date" => row["reg_date"].to_s,
+        "registered" => row["registered"].to_i,
+        "day1_retained" => row["day1_retained"].to_i,
+        "day7_retained" => row["day7_retained"].to_i,
+        "day30_retained" => row["day30_retained"].to_i
       }
-    }.sort_by { |r| r["reg_date"] }.reverse
+    end
   end
 end
