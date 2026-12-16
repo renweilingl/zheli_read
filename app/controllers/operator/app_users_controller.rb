@@ -23,6 +23,8 @@ class Operator::AppUsersController < ApplicationController
       @app_user.update(vip_expires_at: @app_user.vip_expires_at + ds, is_vip: true)
     end
 
+    expire_voicebook_cache(@app_user.uuid)
+
     flash[:success] = "会员赠送成功"
     redirect_to action: :index
   end
@@ -39,6 +41,20 @@ class Operator::AppUsersController < ApplicationController
   end
 
   private
+
+  def expire_voicebook_cache(uuid)
+    host = ENV.fetch("REDIS_URL", nil)
+    password = ENV.fetch("REDIS_PASSWORD", nil)
+    return unless host
+
+    url = "redis://#{password ? ":#{password}@" : ""}#{host}:6379/0"
+    redis = Redis.new(url: url)
+    redis.del("app_user_v2_#{uuid}")
+    redis.close
+  rescue => e
+    Rails.logger.warn("[VoicebookCache] 清理缓存失败: #{e.message}")
+  end
+
   def xls_content_for(items)
     xls_report = StringIO.new
     book = Spreadsheet::Workbook.new
