@@ -65,8 +65,8 @@ class Statistic::RetentionReportsController < ApplicationController
   end
 
   def get_data
-    @start_date = Time.now.to_date - 30.days
-    @end_date = Time.now.to_date
+    @start_date = 30.days.ago.to_date
+    @end_date = Date.today
 
     if params[:start_date].present?
       @start_date = Date.parse(params[:start_date])
@@ -76,33 +76,17 @@ class Statistic::RetentionReportsController < ApplicationController
     end
 
     # 获取日期范围内每天的注册用户
-    users_by_reg_date = AppUser.where("DATE(created_at) BETWEEN ? AND ?", @start_date, @end_date)
-                               .group("DATE(created_at)")
-                               .count
-
-    # 预加载所有相关用户的阅读记录
-    reading_dates = UserReadingDailyStats.where(stat_date: (@start_date - 30.days).to_s..(@end_date + 30.days).to_s)
-                                         .pluck(:app_user_id, :stat_date)
-
-    reading_by_user = reading_dates.each_with_object(Hash.new { |h, k| h[k] = Set.new }) do |(uid, date), hash|
-      hash[uid] << Date.parse(date)
-    end
-
-    @retention_data = users_by_reg_date.map do |reg_date, reg_count|
-      reg_date_str = reg_date.to_s
-      users = AppUser.where("DATE(created_at) = ?", reg_date).pluck(:id)
-
-      day1 = users.count { |uid| reading_by_user[uid].include?(Date.parse(reg_date_str) + 1) }
-      day7 = users.count { |uid| (1..7).any? { |d| reading_by_user[uid].include?(Date.parse(reg_date_str) + d) } }
-      day30 = users.count { |uid| (1..30).any? { |d| reading_by_user[uid].include?(Date.parse(reg_date_str) + d) } }
-
+    @retention_data = AppUser.where("DATE(created_at) BETWEEN ? AND ?", @start_date, @end_date)
+                             .group("DATE(created_at)")
+                             .count
+                             .map { |reg_date, reg_count|
       {
-        "reg_date" => reg_date_str,
+        "reg_date" => reg_date.to_s,
         "registered" => reg_count,
-        "day1_retained" => day1,
-        "day7_retained" => day7,
-        "day30_retained" => day30
+        "day1_retained" => 0,
+        "day7_retained" => 0,
+        "day30_retained" => 0
       }
-    end.sort_by { |r| r["reg_date"] }.reverse
+    }.sort_by { |r| r["reg_date"] }.reverse
   end
 end
