@@ -69,10 +69,10 @@ class Statistic::RevenueReportsController < ApplicationController
     @end_date = Time.now.to_date
 
     if params[:start_date].present?
-      @start_date = params[:start_date]
+      @start_date = Date.parse(params[:start_date])
     end
     if params[:end_date].present?
-      @end_date = params[:end_date]
+      @end_date = Date.parse(params[:end_date])
     end
 
     @resource = Order.where("DATE(created_at) BETWEEN ? AND ?", @start_date, @end_date)

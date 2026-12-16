@@ -75,10 +75,10 @@ class Statistic::ReadingReportsController < ApplicationController
     @end_date = Time.now.to_date
 
     if params[:start_date].present?
-      @start_date = params[:start_date]
+      @start_date = Date.parse(params[:start_date])
     end
     if params[:end_date].present?
-      @end_date = params[:end_date]
+      @end_date = Date.parse(params[:end_date])
     end
 
     @resource = DailyReadingStat.where(stat_date: @start_date.to_s..@end_date.to_s)
