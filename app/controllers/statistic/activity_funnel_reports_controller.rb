@@ -16,11 +16,11 @@ class Statistic::ActivityFunnelReportsController < ApplicationController
       items = @resource.group("stat_date", "activity_id").select(
         "stat_date",
         "activity_id",
-        "SUM(CASE WHEN event_type = 'h5_enter' THEN 1 ELSE 0 END) as h5_enter",
-        "SUM(CASE WHEN event_type = 'banner_click' THEN 1 ELSE 0 END) as banner_click",
-        "SUM(CASE WHEN event_type = 'bottom_bar_click' THEN 1 ELSE 0 END) as bottom_bar_click",
-        "SUM(CASE WHEN event_type = 'order_submit' THEN 1 ELSE 0 END) as order_submit",
-        "SUM(CASE WHEN event_type = 'payment_success' THEN 1 ELSE 0 END) as payment_success"
+        "SUM(CASE WHEN event_type IN ('活动页显示') THEN 1 ELSE 0 END) as h5_enter",
+        "SUM(CASE WHEN event_type IN ('banner', '我的 banner') THEN 1 ELSE 0 END) as banner_click",
+        "SUM(CASE WHEN event_type IN ('底部') THEN 1 ELSE 0 END) as bottom_bar_click",
+        "SUM(CASE WHEN event_type IN ('点击下单') THEN 1 ELSE 0 END) as order_submit",
+        "SUM(CASE WHEN event_type IN ('下单成功') THEN 1 ELSE 0 END) as payment_success"
       ).order("stat_date desc").paginate(page: params[:page], per_page: params[:limit]).map { |r|
         h5 = r.h5_enter.to_i
         banner = r.banner_click.to_i
