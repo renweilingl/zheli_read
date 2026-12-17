@@ -36,8 +36,7 @@ class Statistic::ActivityFunnelReportsController < ApplicationController
           bottom_bar_click: bottom,
           order_submit: order,
           payment_success: pay,
-          enter_to_banner: h5 > 0 ? "#{(banner.to_f / h5 * 100).round(1)}%" : "-",
-          banner_to_order: banner > 0 ? "#{(order.to_f / banner * 100).round(1)}%" : "-",
+          enter_to_order: h5 > 0 ? "#{(order.to_f / h5 * 100).round(1)}%" : "-",
           order_to_pay: order > 0 ? "#{(pay.to_f / order * 100).round(1)}%" : "-"
         }
       }
@@ -65,19 +64,27 @@ class Statistic::ActivityFunnelReportsController < ApplicationController
 
     blue = Spreadsheet::Format.new color: :black, weight: :normal, size: 12
     sheet1.row(0).default_format = blue
-    sheet1.row(0).concat %w[日期 活动ID 活动名称 进入页面 点击Banner 点击底部 提交订单 支付成功]
+    sheet1.row(0).concat %w[日期 活动ID 活动名称 进入页面 点击Banner 点击底部 提交订单 支付成功 进入→下单 下单→支付]
 
     idx = 1
     @resource.group("stat_date", "activity_id").select(
       "stat_date",
       "activity_id",
-      "SUM(CASE WHEN event_type = 'h5_enter' THEN 1 ELSE 0 END) as h5_enter",
-      "SUM(CASE WHEN event_type = 'banner_click' THEN 1 ELSE 0 END) as banner_click",
-      "SUM(CASE WHEN event_type = 'bottom_bar_click' THEN 1 ELSE 0 END) as bottom_bar_click",
-      "SUM(CASE WHEN event_type = 'order_submit' THEN 1 ELSE 0 END) as order_submit",
-      "SUM(CASE WHEN event_type = 'payment_success' THEN 1 ELSE 0 END) as payment_success"
+      "SUM(CASE WHEN event_type IN ('活动页显示') THEN 1 ELSE 0 END) as h5_enter",
+      "SUM(CASE WHEN event_type IN ('banner', '我的 banner') THEN 1 ELSE 0 END) as banner_click",
+      "SUM(CASE WHEN event_type IN ('底部') THEN 1 ELSE 0 END) as bottom_bar_click",
+      "SUM(CASE WHEN event_type IN ('点击下单') THEN 1 ELSE 0 END) as order_submit",
+      "SUM(CASE WHEN event_type IN ('下单成功') THEN 1 ELSE 0 END) as payment_success"
     ).order("stat_date desc").each do |r|
-      sheet1.row(idx).concat [r.stat_date, r.activity_id, @activity_names[r.activity_id] || "活动#{r.activity_id}", r.h5_enter, r.banner_click, r.bottom_bar_click, r.order_submit, r.payment_success]
+      h5 = r.h5_enter.to_i
+      order = r.order_submit.to_i
+      pay = r.payment_success.to_i
+      sheet1.row(idx).concat [
+        r.stat_date, r.activity_id, @activity_names[r.activity_id] || "活动#{r.activity_id}",
+        r.h5_enter, r.banner_click, r.bottom_bar_click, r.order_submit, r.payment_success,
+        h5 > 0 ? "#{(order.to_f / h5 * 100).round(1)}%" : "-",
+        order > 0 ? "#{(pay.to_f / order * 100).round(1)}%" : "-"
+      ]
       idx += 1
     end
 
