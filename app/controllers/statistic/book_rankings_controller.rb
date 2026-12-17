@@ -10,7 +10,6 @@ class Statistic::BookRankingsController < ApplicationController
           "SUM(clicks_count) as clicks",
           "SUM(reads_count) as total_reads",
           "SUM(read_users_count) as total_readers",
-          "SUM(total_duration_seconds) as total_duration",
           "SUM(valid_plays_count) as total_plays",
           "SUM(completed_plays_count) as total_completed",
           "SUM(completed_users_count) as completed_users"
@@ -24,7 +23,6 @@ class Statistic::BookRankingsController < ApplicationController
             clicks: r.clicks.to_i,
             total_readers: readers,
             total_reads: r.total_reads.to_i,
-            total_duration_min: (r.total_duration.to_i / 60.0).round(1),
             completion_rate: readers > 0 ? "#{(completed.to_f / readers * 100).round(1)}%" : "0%",
           }
         }
@@ -35,7 +33,6 @@ class Statistic::BookRankingsController < ApplicationController
           "SUM(clicks_count) as clicks",
           "SUM(reads_count) as total_reads",
           "SUM(read_users_count) as total_readers",
-          "SUM(total_duration_seconds) as total_duration",
           "SUM(valid_plays_count) as total_plays",
           "SUM(completed_plays_count) as total_completed",
           "SUM(completed_users_count) as completed_users"
@@ -48,7 +45,6 @@ class Statistic::BookRankingsController < ApplicationController
             clicks: r.clicks.to_i,
             total_readers: readers,
             total_reads: r.total_reads.to_i,
-            total_duration_min: (r.total_duration.to_i / 60.0).round(1),
             completion_rate: readers > 0 ? "#{(completed.to_f / readers * 100).round(1)}%" : "0%",
           }
         }
@@ -77,13 +73,12 @@ class Statistic::BookRankingsController < ApplicationController
 
     blue = Spreadsheet::Format.new color: :black, weight: :normal, size: 12
     if @view_by_day
-      sheet1.row(0).concat %w[日期 书名 分类 点击量 阅读人数 阅读次数 时长(分钟) 完读率]
+      sheet1.row(0).concat %w[日期 书名 分类 点击量 阅读人数 阅读次数 完读率]
       @resource.group("stat_date", "book_id").select(
         "stat_date", "book_id",
         "SUM(clicks_count) as clicks",
         "SUM(reads_count) as total_reads",
         "SUM(read_users_count) as total_readers",
-        "SUM(total_duration_seconds) as total_duration",
         "SUM(completed_users_count) as completed_users"
       ).order("stat_date desc").each do |r|
         readers = r.total_readers.to_i
@@ -93,18 +88,16 @@ class Statistic::BookRankingsController < ApplicationController
           @book_names[r.book_id] || "未知图书(#{r.book_id})",
           @book_categories[r.book_id] || "-",
           r.clicks.to_i, readers, r.total_reads.to_i,
-          (r.total_duration.to_i / 60.0).round(1),
           readers > 0 ? "#{(completed.to_f / readers * 100).round(1)}%" : "0%"
         ]
       end
     else
-      sheet1.row(0).concat %w[书名 分类 点击量 阅读人数 阅读次数 时长(分钟) 完读率]
+      sheet1.row(0).concat %w[书名 分类 点击量 阅读人数 阅读次数 完读率]
       @resource.group("book_id").select(
         "book_id",
         "SUM(clicks_count) as clicks",
         "SUM(reads_count) as total_reads",
         "SUM(read_users_count) as total_readers",
-        "SUM(total_duration_seconds) as total_duration",
         "SUM(completed_users_count) as completed_users"
       ).order("clicks desc").each do |r|
         readers = r.total_readers.to_i
@@ -113,7 +106,6 @@ class Statistic::BookRankingsController < ApplicationController
           @book_names[r.book_id] || "未知图书(#{r.book_id})",
           @book_categories[r.book_id] || "-",
           r.clicks.to_i, readers, r.total_reads.to_i,
-          (r.total_duration.to_i / 60.0).round(1),
           readers > 0 ? "#{(completed.to_f / readers * 100).round(1)}%" : "0%"
         ]
       end
@@ -136,7 +128,7 @@ class Statistic::BookRankingsController < ApplicationController
       @end_date = Date.parse(params[:end_date])
     end
 
-    scope = DailyContentStat.where(stat_date: @start_date.to_s..@end_date.to_s)
+    scope = DailyContentStat.where(stat_date: @start_date.to_s..@end_date.to_s).where.not(book_id: nil)
     if @category.present?
       scope = scope.joins(:book).where(books: { category_id: @category })
     end
