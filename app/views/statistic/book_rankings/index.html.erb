@@ -9,7 +9,43 @@
 
   <div class="x-body">
     <div class="layui-row" style="margin-bottom: 10px;">
-      <a href="javascript:void(0);" class='layui-btn layui-btn-primary' id="export-data" style="float: right;">导出</a>
+      <form class="layui-form layui-col-md12" action="<%= :statistic_book_rankings %>" method="get">
+        <div class="layui-input-inline">
+          <label class="layui-form-label" style="width: 56px;">日期范围</label>
+          <div class="layui-inline" id="ID-laydate-range">
+            <div class="layui-input-inline">
+              <input type="text" name="start_date" value="<%= @start_date %>" autocomplete="off" id="ID-laydate-start-date" class="layui-input" placeholder="开始日期">
+            </div>
+            <div class="layui-form-mid">-</div>
+            <div class="layui-input-inline">
+              <input type="text" name="end_date" value="<%= @end_date %>" autocomplete="off" id="ID-laydate-end-date" class="layui-input" placeholder="结束日期">
+            </div>
+          </div>
+        </div>
+        <div class="layui-input-inline">
+          <label class="layui-form-label" style="width: 56px;">分类</label>
+          <div class="layui-input-inline">
+            <select name="category" id="category-select" class="layui-input">
+              <option value="">全部分类</option>
+              <% @categories.each do |c| %>
+                <option value="<%= c.id %>" <%= 'selected' if @category == c.id.to_s %>><%= c.name %></option>
+              <% end %>
+            </select>
+          </div>
+        </div>
+        <div class="layui-input-inline">
+          <label class="layui-form-label" style="width: 56px;">视图</label>
+          <div class="layui-input-inline">
+            <select name="view_by" id="view-by-select" class="layui-input">
+              <option value="book" <%= 'selected' unless @view_by_day %>>按图书</option>
+              <option value="day" <%= 'selected' if @view_by_day %>>按天</option>
+            </select>
+          </div>
+        </div>
+        <button class="layui-btn layui-bg-blue" lay-submit><i class="layui-icon">&#xe615;</i>查询</button>
+        <%= link_to "重置", :statistic_book_rankings, class: "layui-btn layui-btn-primary" %>
+        <a href="javascript:void(0);" class='layui-btn layui-btn-primary' id="export-data" style="float: right;">导出</a>
+      </form>
     </div>
 
     <table class="layui-table" id="main-table"></table>
@@ -18,13 +54,46 @@
 
 <script>
     $(document).on("click", "a#export-data", function() {
-        window.location.href = "/statistic/book_rankings/export";
+        var form = $(this).parents("form");
+        var action = form.attr("action");
+        form.attr("action", "/statistic/book_rankings/export");
+        form.submit();
+        form.attr("action", action);
     })
-    layui.use(['table'],function(){
+    layui.use(['table', 'laydate', 'form'],function(){
+        var laydate = layui.laydate;
+        laydate.render({
+          elem: '#ID-laydate-range',
+          range: ['#ID-laydate-start-date', '#ID-laydate-end-date']
+        });
+        layui.form.render('select');
+
+        var viewBy = '<%= @view_by_day ? "day" : "book" %>';
+        var category = '<%= @category %>';
+        var cols = viewBy === 'day' ? [[
+                {field: 'record_date', title: '日期'},
+                {field: 'book_name', title: '书名'},
+                {field: 'category', title: '分类'},
+                {field: 'clicks', title: '点击量'},
+                {field: 'total_readers', title: '阅读人数'},
+                {field: 'total_reads', title: '阅读次数'},
+                {field: 'total_duration_min', title: '时长(分钟)'},
+                {field: 'completion_rate', title: '完读率'},
+            ]] : [[
+                {field: 'book_name', title: '书名'},
+                {field: 'category', title: '分类'},
+                {field: 'clicks', title: '点击量'},
+                {field: 'total_readers', title: '阅读人数'},
+                {field: 'total_reads', title: '阅读次数'},
+                {field: 'total_duration_min', title: '时长(分钟)'},
+                {field: 'completion_rate', title: '完读率'},
+            ]];
+
         var table = layui.table;
         table.render({
             elem: '#main-table',
             url: '/statistic/book_rankings',
+            where: {start_date: '<%= @start_date %>', end_date: '<%= @end_date %>', view_by: viewBy, category: category},
             page: {
                 layout: ['count', 'prev', 'page', 'next', 'limit', 'skip'],
                 limit: 50,
@@ -35,17 +104,7 @@
                 prev: '上一页',
                 next: '下一页'
             },
-            cols: [[
-                {field: 'book_name', title: '书名'},
-                {field: 'category', title: '分类'},
-                {field: 'total_readers', title: '总阅读人数'},
-                {field: 'total_reads', title: '总阅读次数'},
-                {field: 'total_duration_min', title: '总时长(分钟)'},
-                {field: 'completion_rate', title: '完读率'},
-                {field: 'weekly_readers', title: '近7天阅读人数'},
-                {field: 'weekly_reads', title: '近7天阅读次数'},
-                {field: 'monthly_readers', title: '近30天阅读人数'},
-            ]],
+            cols: cols,
         });
     })
 </script>
