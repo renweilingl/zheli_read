@@ -73,12 +73,12 @@
   <div class="layui-form-item">
     <label class="layui-form-label">推送方式</label>
     <div class="layui-input-block">
-      <input type="radio" name="push_mode" value="immediate" title="立即推送" checked lay-filter="pushMode">
-      <input type="radio" name="push_mode" value="scheduled" title="定时推送" lay-filter="pushMode">
+      <input type="radio" name="push_mode" value="immediate" title="立即推送" <%= @push_notification.scheduled_at.blank? ? 'checked' : '' %> lay-filter="pushMode">
+      <input type="radio" name="push_mode" value="scheduled" title="定时推送" <%= @push_notification.scheduled_at.present? ? 'checked' : '' %> lay-filter="pushMode">
     </div>
   </div>
           
-  <div class="layui-form-item scheduled-time-fields" style="display: none;">
+  <div class="layui-form-item scheduled-time-fields" style="<%= @push_notification.scheduled_at.present? ? '' : 'display: none;' %>">
     <label class="layui-form-label">定时时间</label>
     <div class="layui-input-inline" style="width: 400px;">
       <%= f.datetime_local_field :scheduled_at, class: 'layui-input', autocomplete: 'off' %> 

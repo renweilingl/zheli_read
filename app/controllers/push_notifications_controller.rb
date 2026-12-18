@@ -26,7 +26,7 @@ class PushNotificationsController < ApplicationController
     authorize @push_notification
 
     if @push_notification.save
-      PushJob.perform_later(@push_notification.id)
+      enqueue_push_job(@push_notification)
       redirect_to push_notifications_path, notice: '推送创建成功'
     else
       render :new, status: :unprocessable_entity
@@ -42,7 +42,8 @@ class PushNotificationsController < ApplicationController
     authorize @push_notification
 
     if @push_notification.update(push_params)
-      PushJob.perform_later(@push_notification.id)
+      cancel_scheduled_job(@push_notification)
+      enqueue_push_job(@push_notification)
       redirect_to push_notifications_path, notice: '推送更新成功'
     else
       render :edit, status: :unprocessable_entity
@@ -52,6 +53,7 @@ class PushNotificationsController < ApplicationController
   # 删除推送
   def destroy
     authorize @push_notification
+    cancel_scheduled_job(@push_notification)
     @push_notification.destroy
     redirect_to push_notifications_path, notice: '推送已删除'
   end
@@ -60,12 +62,15 @@ class PushNotificationsController < ApplicationController
   def send_push
     authorize @push_notification
 
-    if @push_notification.scheduled? && @push_notification.scheduled_at > Time.current
+    if @push_notification.scheduled_at.present? && @push_notification.scheduled_at > Time.current
+      cancel_scheduled_job(@push_notification)
+      enqueue_push_job(@push_notification)
       @push_notification.update(status: :scheduled)
-      redirect_to push_notifications_path, notice: '推送已设为定时发送'
+      redirect_to push_notifications_path, notice: "推送已设为定时发送，将于 #{@push_notification.scheduled_at.strftime('%Y-%m-%d %H:%M')} 执行"
     else
-      # 立即发送：模拟推送发送
-      @push_notification.update(status: :sent, sent_at: Time.current, send_count: 1000, click_count: rand(200..800))
+      # 立即发送
+      enqueue_push_job(@push_notification)
+      @push_notification.update(status: :sent, sent_at: Time.current)
       redirect_to push_notifications_path, notice: '推送已发送'
     end
   end
@@ -74,6 +79,31 @@ class PushNotificationsController < ApplicationController
 
   def set_push_notification
     @push_notification = PushNotification.find(params[:id])
+  end
+
+  def enqueue_push_job(push_notification)
+    if push_notification.scheduled_at.present? && push_notification.scheduled_at > Time.current
+      job = PushJob.set(wait_until: push_notification.scheduled_at).perform_later(push_notification.id)
+      if push_notification.has_attribute?(:sidekiq_jid)
+        push_notification.update_column(:sidekiq_jid, job.provider_job_id)
+      end
+    else
+      PushJob.perform_later(push_notification.id)
+    end
+  end
+
+  # 取消已有的 Sidekiq 定时任务
+  def cancel_scheduled_job(push_notification)
+    return unless push_notification.respond_to?(:sidekiq_jid) && push_notification.sidekiq_jid.present?
+
+    scheduled = Sidekiq::ScheduledSet.new
+    scheduled.each do |entry|
+      if entry.jid == push_notification.sidekiq_jid
+        entry.delete
+        break
+      end
+    end
+    push_notification.update_column(:sidekiq_jid, nil) if push_notification.has_attribute?(:sidekiq_jid)
   end
 
   def push_params

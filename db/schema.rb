@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_04_032758) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_032215) do
   create_table "activities", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "content"
     t.datetime "start_date"
@@ -484,6 +484,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_032758) do
     t.boolean "is_delete", default: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "sidekiq_jid"
     t.index ["push_type"], name: "index_push_notifications_on_push_type"
     t.index ["status"], name: "index_push_notifications_on_status"
   end
