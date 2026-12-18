@@ -15,8 +15,7 @@ class PushJob < ApplicationJob
 
       return if pn.push_scope  == 2  #先不针对特殊用户推送
 
-      #type = pn.push_type == 0 ? "system" : "activity"
-      type = "url"
+      type = gen_push_type(pn.push_type)
 
       grade_ids = pn.push_scope == 0  ?  pn.grade_ids : Grade.all.pluck(:id)
 
@@ -35,6 +34,14 @@ class PushJob < ApplicationJob
     else  #development 
       pn = PushNotification.find push_notification_id
       pn.update(status: "sent")
+    end
+  end
+
+  def gen_push_type(push_type)
+    case push_type
+    when "system_notification" then "openApp"
+    when "activity_notification" then "activity"
+    when "h5" then "url"
     end
   end
 

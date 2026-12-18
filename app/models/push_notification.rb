@@ -58,6 +58,7 @@ class PushNotification < ApplicationRecord
     case push_type
     when 'system_notification' then '系统通知'
     when 'activity_notification' then '活动通知'
+    when 'h5' then 'h5链接'
     end
   end
 
