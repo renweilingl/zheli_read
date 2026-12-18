@@ -6,7 +6,8 @@ class PushNotification < ApplicationRecord
   # 推送类型
   enum :push_type, {
     system_notification: 0,
-    activity_notification: 1
+    activity_notification: 1,
+    h5: 2
   }, prefix: true
 
   # 推送范围
