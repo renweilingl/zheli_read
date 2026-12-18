@@ -34,6 +34,12 @@
           </div>
         </div>
         <div class="layui-input-inline">
+          <label class="layui-form-label" style="width: 56px;">书名</label>
+          <div class="layui-input-inline">
+            <input type="text" name="book_name" value="<%= @book_name %>" class="layui-input" placeholder="输入书名搜索">
+          </div>
+        </div>
+        <div class="layui-input-inline">
           <label class="layui-form-label" style="width: 56px;">视图</label>
           <div class="layui-input-inline">
             <select name="view_by" id="view-by-select" class="layui-input">
@@ -70,6 +76,7 @@
 
         var viewBy = '<%= @view_by_day ? "day" : "book" %>';
         var category = '<%= @category %>';
+        var bookName = '<%= @book_name %>';
         var cols = viewBy === 'day' ? [[
                 {field: 'record_date', title: '日期'},
                 {field: 'book_name', title: '书名'},
@@ -91,7 +98,7 @@
         table.render({
             elem: '#main-table',
             url: '/statistic/book_rankings',
-            where: {start_date: '<%= @start_date %>', end_date: '<%= @end_date %>', view_by: viewBy, category: category},
+            where: {start_date: '<%= @start_date %>', end_date: '<%= @end_date %>', view_by: viewBy, category: category, book_name: bookName},
             page: {
                 layout: ['count', 'prev', 'page', 'next', 'limit', 'skip'],
                 limit: 50,

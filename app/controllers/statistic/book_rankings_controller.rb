@@ -120,6 +120,7 @@ class Statistic::BookRankingsController < ApplicationController
     @end_date = Time.now.to_date
     @view_by_day = params[:view_by] == "day"
     @category = params[:category].presence
+    @book_name = params[:book_name].presence
 
     if params[:start_date].present?
       @start_date = Date.parse(params[:start_date])
@@ -131,6 +132,9 @@ class Statistic::BookRankingsController < ApplicationController
     scope = DailyContentStat.where(stat_date: @start_date.to_s..@end_date.to_s).where.not(book_id: nil)
     if @category.present?
       scope = scope.joins(:book).where(books: { category_id: @category })
+    end
+    if @book_name.present?
+      scope = scope.joins(:book).where("books.name LIKE ?", "%#{@book_name}%")
     end
     @resource = scope
 
